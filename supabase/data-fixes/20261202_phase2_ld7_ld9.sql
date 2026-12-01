@@ -1,0 +1,6 @@
+-- Applied 2026-12-02 (descriptive record). Backup: private.backup_20261202_phase2_leads (41 rows)
+-- LD7: 8 leads with a Sent estimate but an earlier status -> 'quotation_given' (Estimate Given), timeline note added:
+--   Sanjay Gupta, Biplob Dey, S Kumar, Subhasis Das, Tanmoy Dhara, Subhomoy Mitra, Aktar Sardar, Raju Jaiswal
+-- LD9a: 31 lost leads without lost_at -> lost_at/lost_by taken from the latest audit_log status->'lost' entry
+--   (30 leads); 1 lead fell back to updated_at.
+-- LD9b: 2 lost leads still carrying an owner (Tapas Dutta, "No Name") -> assigned_to null.

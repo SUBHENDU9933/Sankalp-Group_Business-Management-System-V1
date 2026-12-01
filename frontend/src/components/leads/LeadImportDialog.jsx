@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadLeadTemplate, parseLeadsFile, parseLeadRow } from "@/utils/leadCsv";
+import { LEAD_SOURCES } from "@/utils/format";
 import { bulkInsertLeads } from "@/services/leadService";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -24,9 +25,10 @@ export default function LeadImportDialog({ open, onOpenChange, rmOptions = [], o
   const [parsing, setParsing] = useState(false);
   const [importing, setImporting] = useState(false);
   const [assignTo, setAssignTo] = useState("self");
+  const [defaultSource, setDefaultSource] = useState("");
   const [result, setResult] = useState(null);
 
-  const reset = () => { setFile(null); setRows([]); setResult(null); setAssignTo("self"); if (fileRef.current) fileRef.current.value = ""; };
+  const reset = () => { setFile(null); setRows([]); setResult(null); setAssignTo("self"); setDefaultSource(""); if (fileRef.current) fileRef.current.value = ""; };
 
   const close = (v) => { if (!v) reset(); onOpenChange(v); };
 
@@ -46,13 +48,19 @@ export default function LeadImportDialog({ open, onOpenChange, rmOptions = [], o
   const previewRows = rows.slice(0, 8);
   const validCount = rows.filter((r) => (r.name || "").trim() || (r.phone || "").trim()).length;
   const skippedCount = rows.length - validCount;
+  const missingSourceCount = rows.filter((r) => ((r.name || "").trim() || (r.phone || "").trim()) && !(r.source || "").trim()).length;
 
   const handleImport = async () => {
     if (!rows.length) return;
     setImporting(true);
     try {
       const defaults = { assignedTo: assignTo === "self" ? user.id : assignTo === "unassigned" ? null : assignTo };
-      const cleaned = rows.map((r) => parseLeadRow(r, defaults)).filter(Boolean);
+      if (missingSourceCount > 0 && !defaultSource) {
+        toast.error(`${missingSourceCount} row${missingSourceCount !== 1 ? "s have" : " has"} no source. Choose a default Lead Source in step 3.`);
+        return;
+      }
+      const cleaned = rows.map((r) => parseLeadRow(r, defaults)).filter(Boolean)
+        .map((r) => (r.source ? r : { ...r, source: defaultSource }));
       const res = await bulkInsertLeads(cleaned, user.id);
       setResult(res);
       toast.success(`Imported ${res.inserted} leads · ${res.skipped} skipped`);
@@ -121,6 +129,14 @@ export default function LeadImportDialog({ open, onOpenChange, rmOptions = [], o
                         {p.full_name || p.email} <span className="text-stone-500 ml-1">({p.role})</span>
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+                <div className="font-semibold text-stone-900 mt-4">Lead Source for rows without one{missingSourceCount > 0 && <span className="text-rose-600"> · {missingSourceCount} row{missingSourceCount !== 1 ? "s" : ""} need this</span>}</div>
+                <p className="text-xs text-stone-600 mt-1">Rows that already have a source in the file keep it.</p>
+                <Select value={defaultSource} onValueChange={setDefaultSource}>
+                  <SelectTrigger className="rounded-none mt-2 border-stone-300 max-w-xs" data-testid="import-source-select"><SelectValue placeholder="Choose source" /></SelectTrigger>
+                  <SelectContent className="rounded-none">
+                    {LEAD_SOURCES.map((src) => <SelectItem key={src} value={src} className="rounded-none">{src}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

@@ -59,6 +59,26 @@ export function AvatarStack({ assignees = [], primary, max = 3, size = "sm", onC
   );
 }
 
+// One shared look-up of the RM's team for every AssigneeManager on the page.
+// Previously each table row ran its own query (1,000 rows = 1,000 identical requests).
+const TEAM_CACHE_MS = 5 * 60 * 1000;
+const teamCache = new Map(); // rmId -> { at, promise }
+const loadTeamReIds = (rmId) => {
+  const hit = teamCache.get(rmId);
+  if (hit && Date.now() - hit.at < TEAM_CACHE_MS) return hit.promise;
+  const promise = supabase
+    .from("rm_re_assignments")
+    .select("re_id")
+    .eq("rm_id", rmId)
+    .eq("is_active", true)
+    .then(({ data, error }) => {
+      if (error) { teamCache.delete(rmId); return []; }
+      return (data || []).map((r) => r.re_id);
+    });
+  teamCache.set(rmId, { at: Date.now(), promise });
+  return promise;
+};
+
 export default function AssigneeManager({ lead, profiles = [], onChanged, variant = "inline", buttonClassName = "" }) {
   const { user, isAdmin, role } = useAuth();
   const [open, setOpen] = useState(false);
@@ -73,12 +93,8 @@ export default function AssigneeManager({ lead, profiles = [], onChanged, varian
         setTeamReIds([]);
         return;
       }
-      const { data, error } = await supabase
-        .from("rm_re_assignments")
-        .select("re_id")
-        .eq("rm_id", user.id)
-        .eq("is_active", true);
-      if (!cancelled) setTeamReIds(error ? [] : (data || []).map((r) => r.re_id));
+      const ids = await loadTeamReIds(user.id);
+      if (!cancelled) setTeamReIds(ids);
     };
     loadTeam();
     return () => { cancelled = true; };

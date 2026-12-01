@@ -22,7 +22,7 @@ import {
 } from "@/services/receiptService";
 import { uploadFile } from "@/services/attachmentService";
 import { fetchCustomers } from "@/services/customerService";
-import { fetchLeads } from "@/services/leadService";
+import { fetchLeadsLite } from "@/services/leadService";
 import SearchableSelect from "@/components/shared/SearchableSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatINR, formatDate, PAYMENT_MODES } from "@/utils/format";
@@ -45,7 +45,7 @@ export default function ReceiptsPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [r, c, l] = await Promise.all([fetchReceipts(), fetchCustomers(), fetchLeads()]);
+      const [r, c, l] = await Promise.all([fetchReceipts(), fetchCustomers(), fetchLeadsLite({ excludeStatuses: ["converted"] })]);
       setList(r);
       setCustomers(c);
       setLeads(l.filter((x) => x.status !== "converted"));

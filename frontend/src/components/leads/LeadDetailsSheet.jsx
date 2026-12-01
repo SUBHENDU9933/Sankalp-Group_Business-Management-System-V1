@@ -181,6 +181,12 @@ export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onC
 
   const handleQuickStatus = async (status) => {
     if (status === lead.status) return setQuickStatusOpen(false);
+    // Converting must go through the Convert button (customer, Drive folder, receipts).
+    // A converted lead is locked and its stage cannot be moved back from here.
+    if (status === "converted" || lead.is_locked) {
+      toast.info(lead.is_locked ? "This lead is converted and locked" : "Use the Convert button to convert this lead");
+      return setQuickStatusOpen(false);
+    }
     setPosting(true);
     try {
       const updated = await updateLeadStatus(lead.id, status, user.id);
@@ -317,11 +323,11 @@ export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onC
           </div>
           <div className="flex flex-wrap gap-2">
             <div className="relative">
-              <Button onClick={() => { setQuickStatusOpen(v => !v); setQuickFollowupOpen(false); }} variant="outline" className="rounded-none border-blue-300 text-blue-700 hover:bg-blue-50 h-9 text-xs tracking-widest uppercase font-semibold"><History className="w-3.5 h-3.5 mr-1.5" />Status</Button>
+              <Button onClick={() => { setQuickStatusOpen(v => !v); setQuickFollowupOpen(false); }} disabled={lead.is_locked} variant="outline" className="rounded-none border-blue-300 text-blue-700 hover:bg-blue-50 h-9 text-xs tracking-widest uppercase font-semibold"><History className="w-3.5 h-3.5 mr-1.5" />Status</Button>
               {quickStatusOpen && (
                 <div className="absolute z-50 top-10 left-0 w-64 bg-white border border-stone-200 shadow-xl p-2">
                   <div className="label-uppercase px-2 py-1.5">Move lead stage</div>
-                  {LEAD_STATUSES.filter(s => s.key !== "lost").map(s => (
+                  {LEAD_STATUSES.filter(s => !["lost", "converted"].includes(s.key)).map(s => (
                     <button key={s.key} disabled={posting} onClick={() => handleQuickStatus(s.key)} className={cn("w-full text-left px-2.5 py-2 text-xs font-semibold hover:bg-stone-50 flex items-center justify-between", lead.status === s.key && "bg-blue-50 text-blue-700")}>
                       <span>{s.label}</span>{lead.status === s.key && <CheckCircle2 className="w-3.5 h-3.5" />}
                     </button>

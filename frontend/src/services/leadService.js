@@ -18,7 +18,9 @@ const attachLeadAssignees = async (leads) => {
     const { data: assignees, error } = await supabase
       .from("lead_assignees")
       .select("lead_id,user_id,added_at,profile:profiles!lead_assignees_user_id_fkey(id,full_name,email)")
-      .in("lead_id", batch);
+      .in("lead_id", batch)
+      // Only the current team: people removed from a lead must not show as assignees.
+      .is("removed_at", null);
 
     // Never silently turn an assignment-query failure into an empty assignee list.
     // Doing that makes assigned leads look unassigned and breaks User Wise Filter.
@@ -147,15 +149,25 @@ export const bulkInsertLeads = async (rows, _userId) => {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user?.id) throw authError || new Error("Your login session has expired. Please sign in again.");
 
-  const { data: existing, error: e1 } = await supabase.from("leads").select("phone");
-  if (e1) throw e1;
-  const seen = new Set((existing || []).map((r) => (r.phone || "").trim()).filter(Boolean));
+  // Duplicate check against ALL leads (not only the ones this user can see), on the
+  // last 10 digits so "+91 98300 12345" and "9830012345" count as the same number.
+  const phoneKey = (p) => {
+    const d = String(p || "").replace(/\D/g, "");
+    return d.length >= 10 ? d.slice(-10) : "";
+  };
+  const candidates = [...new Set(rows.flatMap((r) => [r.phone, r.phone_secondary]).map(phoneKey).filter(Boolean))];
+  const seen = new Set();
+  for (let i = 0; i < candidates.length; i += 500) {
+    const { data: hits, error: e1 } = await supabase.rpc("find_existing_lead_phones", { p_phones: candidates.slice(i, i + 500) });
+    if (e1) throw e1;
+    (hits || []).forEach((h) => seen.add(h.phone_key));
+  }
   const toInsert = [];
   let skipped = 0;
   for (const r of rows) {
-    const phone = (r.phone || "").trim();
-    if (phone && seen.has(phone)) { skipped += 1; continue; }
-    if (phone) seen.add(phone);
+    const keys = [phoneKey(r.phone), phoneKey(r.phone_secondary)].filter(Boolean);
+    if (keys.some((k) => seen.has(k))) { skipped += 1; continue; }
+    keys.forEach((k) => seen.add(k));
     toInsert.push({ ...r, created_by: user.id });
   }
   if (!toInsert.length) return { inserted: 0, skipped, errors: [] };
@@ -254,15 +266,43 @@ export const convertLeadToCustomer = async (lead, userId) => {
   return customer;
 };
 
+// All non-deleted leads without profile joins or assignee look-ups, fetched in
+// 1,000-row pages so nothing is cut off. For dropdowns (Receipts, Agreements).
+export const fetchLeadsLite = async ({ excludeStatuses = [] } = {}) => {
+  const pageSize = 1000;
+  let from = 0;
+  let all = [];
+  for (;;) {
+    let q = supabase.from("leads").select("*").is("deleted_at", null).order("created_at", { ascending: false }).range(from, from + pageSize - 1);
+    if (excludeStatuses.length) q = q.not("status", "in", `(${excludeStatuses.join(",")})`);
+    const { data, error } = await q;
+    if (error) throw error;
+    all = all.concat(data || []);
+    if (!data || data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+};
+
 // Lightweight lead list for pickers (e.g. Digital Approvals). Active leads only —
 // lost and converted leads are hidden. Visibility is scoped by Supabase RLS.
 export const fetchLeadOptions = async () => {
-  const { data, error } = await supabase
-    .from("leads")
-    .select("id,name,phone,email,location,area,project_type,requirement,status")
-    .is("deleted_at", null)
-    .not("status", "in", "(lost,converted)")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return data || [];
+  // Paged in 1,000-row chunks so the list is never silently cut off as leads grow.
+  const pageSize = 1000;
+  let from = 0;
+  let all = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("leads")
+      .select("id,name,phone,email,location,area,project_type,requirement,status")
+      .is("deleted_at", null)
+      .not("status", "in", "(lost,converted)")
+      .order("created_at", { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    all = all.concat(data || []);
+    if (!data || data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
 };

@@ -34,8 +34,14 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!user) return;
     refresh();
-    const t = setInterval(refresh, 30000); // poll every 30s
-    // also realtime if available
+    // New notifications arrive through the realtime subscription below. Instead of
+    // polling every 30 seconds in every open tab (about 30% of all database traffic),
+    // refresh when the tab comes back into view, when realtime (re)connects, and as a
+    // safety net every 5 minutes while the tab is visible.
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    const t = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 5 * 60 * 1000);
     const ch = supabase
       .channel("notif-" + user.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload) => {
@@ -50,8 +56,13 @@ export default function NotificationBell() {
         }
         refresh();
       })
-      .subscribe();
-    return () => { clearInterval(t); supabase.removeChannel(ch); };
+      .subscribe((status) => { if (status === "SUBSCRIBED") refresh(); });
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      supabase.removeChannel(ch);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 

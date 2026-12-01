@@ -12,7 +12,7 @@ import { ArrowLeft, Save, Eye, Plus, Trash2, Sparkles, Upload, X, FileText } fro
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchCustomers } from "@/services/customerService";
-import { fetchLeads } from "@/services/leadService";
+import { fetchLeadsLite } from "@/services/leadService";
 import { fetchProjects } from "@/services/projectService";
 import { fetchEstimates } from "@/services/estimateService";
 import { fetchTemplates } from "@/services/agreementTemplateService";
@@ -71,7 +71,7 @@ export default function AgreementEditorPage() {
       setLoading(true);
       try {
         const [cust, lds, projs, ests, tmpls] = await Promise.all([
-          fetchCustomers(), fetchLeads(), fetchProjects(), fetchEstimates(), fetchTemplates(),
+          fetchCustomers(), fetchLeadsLite(), fetchProjects(), fetchEstimates(), fetchTemplates(),
         ]);
         setCustomers(cust); setLeads(lds); setProjects(projs); setEstimates(ests); setTemplates(tmpls);
 

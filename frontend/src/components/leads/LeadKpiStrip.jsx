@@ -20,8 +20,10 @@ function isActive(l) {
   return !["converted", "lost"].includes(l.status);
 }
 
-export default function LeadKpiStrip({ leads = [], selectedFilter = "all", onFilterChange }) {
-  const stats = useMemo(() => {
+export default function LeadKpiStrip({ leads = [], stats: serverStats = null, selectedFilter = "all", onFilterChange }) {
+  // Counts come from the database (get_active_lead_kpis) when provided, so they cover
+  // every lead, not just the page on screen. The local calculation is a fallback.
+  const localStats = useMemo(() => {
     const today = startOfDay();
     const next3 = addDays(today, 3);
     const next7 = addDays(today, 7);
@@ -34,6 +36,15 @@ export default function LeadKpiStrip({ leads = [], selectedFilter = "all", onFil
     const totalConverted = leads.filter(l => l.status === "converted").length;
     return { active: active.length, todayCount, next3Count, next7Count, overdue, noFollowup, totalConverted };
   }, [leads]);
+  const stats = serverStats ? {
+    active: serverStats.active ?? 0,
+    todayCount: serverStats.today ?? 0,
+    next3Count: serverStats.next3 ?? 0,
+    next7Count: serverStats.next7 ?? 0,
+    overdue: serverStats.overdue ?? 0,
+    noFollowup: serverStats.nofollowup ?? 0,
+    totalConverted: serverStats.converted ?? 0,
+  } : localStats;
 
   const cards = [
     { key: "active", label: "Active Leads", value: stats.active, icon: Users, tone: "blue", note: "All active & ongoing" },

@@ -23,6 +23,14 @@ const attachAssignees = async (rows) => {
   return rows.map((row) => ({ ...row, assignees: byLead.get(row.id) || [] }));
 };
 
+// Today's date in India (YYYY-MM-DD), independent of the device's timezone setting.
+const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const addDaysISO = (iso, n) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 const fetchAssignedLeadIds = async (userId) => {
   if (!userId) return [];
   const { data, error } = await supabase.from("lead_assignees").select("lead_id").eq("user_id", userId).is("removed_at", null);
@@ -41,6 +49,7 @@ export const fetchLeadSegment = async ({
   tag = "all",
   fromDate = "",
   toDate = "",
+  followup = "all",
 } = {}) => {
   const safePageSize = Math.min(Math.max(Number(pageSize) || 100, 1), 200);
   const safePage = Math.max(Number(page) || 1, 1);
@@ -53,10 +62,26 @@ export const fetchLeadSegment = async ({
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
-  if (segment === "lost") query = query.eq("status", "lost");
-  else query = query.neq("status", "lost");
+  if (segment === "lost") {
+    query = query.eq("status", "lost");
+  } else if (status === "converted") {
+    // Converted leads are only shown on the Active page when explicitly asked for.
+    query = query.eq("status", "converted");
+  } else {
+    // Active Leads = everything still being worked: never lost, never converted.
+    query = query.not("status", "in", "(lost,converted)");
+    if (status && status !== "all") query = query.eq("status", status);
+  }
 
-  if (status && status !== "all") query = query.eq("status", status);
+  // Follow-up smart views (Active segment only). Dates are India calendar dates.
+  if (segment !== "lost" && followup && followup !== "all" && status !== "converted") {
+    const today = todayIST();
+    if (followup === "nofollowup") query = query.is("next_followup_date", null);
+    if (followup === "today") query = query.eq("next_followup_date", today);
+    if (followup === "next3") query = query.gte("next_followup_date", today).lt("next_followup_date", addDaysISO(today, 3));
+    if (followup === "next7") query = query.gte("next_followup_date", today).lt("next_followup_date", addDaysISO(today, 7));
+    if (followup === "overdue") query = query.lt("next_followup_date", today);
+  }
   if (source && source !== "all") query = query.eq("source", source);
 
   if (tag && tag !== "all") {
@@ -71,8 +96,10 @@ export const fetchLeadSegment = async ({
 
   const term = String(search || "").trim();
   if (term) {
-    const escaped = term.replace(/,/g, " ").replace(/%/g, "\\%");
-    query = query.or(`name.ilike.%${escaped}%,phone.ilike.%${escaped}%,phone_secondary.ilike.%${escaped}%,location.ilike.%${escaped}%,area.ilike.%${escaped}%,pincode.ilike.%${escaped}%`);
+    // Characters that have meaning inside a PostgREST or() filter are removed so a
+    // search like "Flat (2B), Salt Lake" cannot break the query.
+    const escaped = term.replace(/[(),"\\]/g, " ").replace(/%/g, "\\%").replace(/\s+/g, " ").trim();
+    if (escaped) query = query.or(`name.ilike.%${escaped}%,phone.ilike.%${escaped}%,phone_secondary.ilike.%${escaped}%,location.ilike.%${escaped}%,area.ilike.%${escaped}%,pincode.ilike.%${escaped}%`);
   }
 
   // Preserve the previous User Wise Filter semantics: primary assignment OR co-assignment.
@@ -102,6 +129,27 @@ export const fetchLeadSegment = async ({
   if (rm === "unassigned") rows = rows.filter((row) => !(row.assignees || []).some((a) => Boolean(a?.user_id || a?.profile?.id)));
 
   return { rows, count: count || 0, page: safePage, pageSize: safePageSize };
+};
+
+// KPI card counts for the Active Leads page, computed in the database (RLS applies).
+export const fetchActiveLeadKpis = async () => {
+  const { data, error } = await supabase.rpc("get_active_lead_kpis");
+  if (error) throw error;
+  return data || null;
+};
+
+// Every lead matching the current filters, fetched page by page (used for CSV export).
+export const fetchAllLeadSegment = async (params = {}) => {
+  const pageSize = 200;
+  let page = 1;
+  let all = [];
+  for (;;) {
+    const { rows, count } = await fetchLeadSegment({ ...params, page, pageSize });
+    all = all.concat(rows);
+    if (!rows.length || all.length >= count) break;
+    page += 1;
+  }
+  return all;
 };
 
 export const reviveLostLead = async (leadId, userId, nextStatus = "contacted") => {

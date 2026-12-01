@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import {
-  Users, CalendarClock, Clock3, AlertTriangle, CheckCircle2, UserRoundX,
+  Users, CalendarClock, Clock3, AlertTriangle, CheckCircle2, UserRoundX, Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +53,11 @@ export default function LeadKpiStrip({ leads = [], stats: serverStats = null, se
     { key: "next7", label: "Next 7 Days", value: stats.next7Count, icon: Clock3, tone: "violet", note: "Stay in touch" },
     { key: "overdue", label: "Overdue Follow-ups", value: stats.overdue, icon: AlertTriangle, tone: "rose", note: "Immediate attention" },
     { key: "nofollowup", label: "No Follow-up", value: stats.noFollowup, icon: UserRoundX, tone: "stone", note: "Set next action" },
-    { key: "converted", label: "Converted Leads", value: stats.totalConverted, icon: CheckCircle2, tone: "emerald", note: "Total converted successfully" },
+    // Converted leads live in Customers. When the server provides the Unassigned pool
+    // count, that card links to the Unassigned Leads page instead.
+    serverStats
+      ? { key: "unassigned", label: "Unassigned Leads", value: serverStats.unassigned ?? 0, icon: Inbox, tone: "emerald", note: "Waiting to be claimed" }
+      : { key: "converted", label: "Converted Leads", value: stats.totalConverted, icon: CheckCircle2, tone: "emerald", note: "Total converted successfully" },
   ];
 
   const filterActions = {
@@ -64,6 +68,7 @@ export default function LeadKpiStrip({ leads = [], stats: serverStats = null, se
     overdue: "overdue",
     nofollowup: "nofollowup",
     converted: "converted",
+    unassigned: "unassigned",
   };
 
   const tones = {

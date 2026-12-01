@@ -85,6 +85,7 @@ function App() {
             <Route path="/profile" element={<ProfileSettingsPage />} />
             <Route element={<PermissionRoute resource="leads" />}>
               <Route path="/leads" element={<LeadsPage />} />
+              <Route path="/leads/unassigned" element={<LeadSegmentPage segment="unassigned" />} />
               <Route path="/leads/lost" element={<LeadSegmentPage segment="lost" />} />
               <Route path="/leads/legacy" element={<LeadsPage />} />
             </Route>

@@ -8,7 +8,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { fetchProfiles } from "@/services/profileService";
 import { fetchLeadPaymentTotals } from "@/services/leadPaymentService";
-import { fetchLeadSegment, reviveLostLead, claimLostLead } from "@/services/leadSegmentService";
+import { fetchLeadSegment, reviveLostLead, claimLostLead, claimUnassignedLead, assignUnassignedLead, loseUnassignedLead } from "@/services/leadSegmentService";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { fetchLostLeadKpis } from "@/services/lostLeadKpiService";
 import { updateLeadStatus, requestDelete, cancelDeleteRequest, convertLeadToCustomer, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
 import { exportLeadsCSV } from "@/utils/leadCsv";
@@ -21,9 +24,18 @@ import LeadFormDialog from "@/components/leads/LeadFormDialog";
 
 export default function LeadSegmentPage({ segment = "active" }) {
   const isLost = segment === "lost";
-  const title = isLost ? "Lost Leads" : "Active Leads";
-  const subtitle = isLost ? "Leads marked as lost · can be revived" : "All non-lost leads · paginated for scale";
-  const { user, isAdmin } = useAuth();
+  const isUnassigned = segment === "unassigned";
+  const title = isLost ? "Lost Leads" : isUnassigned ? "Unassigned Leads" : "Active Leads";
+  const subtitle = isLost ? "Leads marked as lost · can be revived"
+    : isUnassigned ? "Live leads with no owner · website enquiries and leads of deactivated staff · claim to start working"
+    : "All non-lost leads · paginated for scale";
+  const { user, isAdmin, role } = useAuth();
+  const canAssignPool = isAdmin || ["rm", "manager"].includes(String(role || "").toLowerCase());
+  const [assignLead, setAssignLead] = useState(null);
+  const [assignTo, setAssignTo] = useState("");
+  const [loseLead, setLoseLead] = useState(null);
+  const [loseReason, setLoseReason] = useState("");
+  const [poolBusy, setPoolBusy] = useState(false);
   const { can } = usePermissions();
   const nav = useNavigate();
   const [leads, setLeads] = useState([]);
@@ -86,7 +98,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
 
   const openDetails = (lead) => { setActiveLead(lead); setDetailsOpen(true); };
   const openEdit = (lead) => {
-    if (lead?.status === "lost" && !lead?.assigned_to) {
+    if ((lead?.status === "lost" || isUnassigned) && !lead?.assigned_to) {
       toast.info("Claim this lost lead first to work on it");
       return;
     }
@@ -169,6 +181,39 @@ export default function LeadSegmentPage({ segment = "active" }) {
     } catch (e) { toast.error(e.message || "Unable to claim lost lead"); }
   };
 
+  const handleClaimPoolLead = async (lead) => {
+    if (!isUnassigned || lead?.assigned_to) return;
+    if (!window.confirm(`Claim "${lead.name}"? It will move to your Active Leads with its current stage and full timeline.`)) return;
+    try {
+      await claimUnassignedLead(lead.id);
+      toast.success("Lead claimed — it is now in your Active Leads");
+      load();
+    } catch (e) { toast.error(e.message || "Unable to claim this lead"); load(); }
+  };
+  const submitAssign = async () => {
+    if (!assignLead || !assignTo) return;
+    setPoolBusy(true);
+    try {
+      await assignUnassignedLead(assignLead.id, assignTo);
+      toast.success("Lead assigned");
+      setAssignLead(null); setAssignTo("");
+      load();
+    } catch (e) { toast.error(e.message || "Unable to assign this lead"); }
+    finally { setPoolBusy(false); }
+  };
+  const submitLose = async () => {
+    if (!loseLead) return;
+    if (loseReason.trim().length < 5) { toast.error("Please write why this lead is lost"); return; }
+    setPoolBusy(true);
+    try {
+      await loseUnassignedLead(loseLead.id, loseReason.trim());
+      toast.success("Moved to Lost Leads — reason saved in the timeline");
+      setLoseLead(null); setLoseReason("");
+      load();
+    } catch (e) { toast.error(e.message || "Unable to move this lead to Lost"); }
+    finally { setPoolBusy(false); }
+  };
+
   const reviveSelected = async () => {
     if (!can("leads", "edit")) return toast.error("You do not have permission to revive leads");
     const ids = selectedIds();
@@ -195,10 +240,10 @@ export default function LeadSegmentPage({ segment = "active" }) {
   const hasFilters = Boolean(search || statusFilter !== "all" || rmFilter !== "all" || sourceFilter !== "all" || tagFilter !== "all" || fromDate || toDate);
 
   return (
-    <div data-testid={isLost ? "lost-leads-page" : "active-leads-page"}>
+    <div data-testid={isLost ? "lost-leads-page" : isUnassigned ? "unassigned-leads-page" : "active-leads-page"}>
       <PageHeader subtitle={subtitle} title={title} actions={(
         <div className="flex items-center gap-2">
-          {!isLost && can("leads", "create") && <Button onClick={() => { setEditLead(null); setFormOpen(true); }} className="rounded-none bg-orange-500 hover:bg-orange-600 text-white"><Plus className="w-4 h-4" />New Lead</Button>}
+          {!isLost && !isUnassigned && can("leads", "create") && <Button onClick={() => { setEditLead(null); setFormOpen(true); }} className="rounded-none bg-orange-500 hover:bg-orange-600 text-white"><Plus className="w-4 h-4" />New Lead</Button>}
         </div>
       )} />
       <PageBody>
@@ -273,7 +318,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
           </div>
         )}
 
-        <LeadBulkActionBar
+        {!isUnassigned && <LeadBulkActionBar
           selectedCount={selected.size}
           totalCount={leads.length}
           onClear={clearSelection}
@@ -286,7 +331,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
           onBulkAddCoAssignee={handleBulkAddCoAssignee}
           onBulkDeleteRequest={handleBulkDeleteRequest}
           onExportSelected={handleExportSelected}
-        />
+        />}
 
         <div className="mt-4">
           <LeadFilters
@@ -312,7 +357,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
             isLost={isLost}
           />
           <div className="mt-2 flex items-center justify-between text-xs text-stone-500">
-            <div>{total.toLocaleString("en-IN")} {isLost ? "lost" : "active"} leads{hasFilters ? " matching filters" : ""}</div>
+            <div>{total.toLocaleString("en-IN")} {isLost ? "lost" : isUnassigned ? "unassigned" : "active"} leads{hasFilters ? " matching filters" : ""}</div>
             <select value={pageSize} onChange={(e) => { setPage(1); setPageSize(Number(e.target.value)); }} className="h-8 border border-stone-300 px-2 text-xs bg-white">
               <option value="100">100 / page</option>
               <option value="200">200 / page</option>
@@ -321,13 +366,15 @@ export default function LeadSegmentPage({ segment = "active" }) {
         </div>
 
         <div className="mt-5">
-          {loading ? <div className="bg-white border border-stone-200 p-12 text-center text-sm text-stone-500">Loading {isLost ? "lost" : "active"} leads…</div>
-            : leads.length === 0 ? <div className="bg-white border border-stone-200 p-12 text-center text-stone-500">No {isLost ? "lost" : "active"} leads found.</div>
-            : (isLost || view === "table") ? <LeadTableView
+          {loading ? <div className="bg-white border border-stone-200 p-12 text-center text-sm text-stone-500">Loading {isLost ? "lost" : isUnassigned ? "unassigned" : "active"} leads…</div>
+            : leads.length === 0 ? <div className="bg-white border border-stone-200 p-12 text-center text-stone-500">No {isLost ? "lost" : isUnassigned ? "unassigned" : "active"} leads found.</div>
+            : (isLost || isUnassigned || view === "table") ? <LeadTableView
                 leads={leads} onOpen={openDetails} onEdit={openEdit} onStatusChange={handleStatusChange}
                 onConvert={handleConvert} onRequestDelete={handleRequestDelete} onCancelDelete={handleCancelDelete}
                 selected={selected} onToggleSelect={toggleSelect} onToggleAll={toggleAll}
                 profiles={profiles} onAssigneesChanged={load} isLost={isLost} onClaimLostLead={handleClaimLostLead}
+                isUnassigned={isUnassigned} onClaimPoolLead={handleClaimPoolLead} canAssignPool={canAssignPool}
+                onAssignPoolLead={(l) => { setAssignTo(""); setAssignLead(l); }} onLosePoolLead={(l) => { setLoseReason(""); setLoseLead(l); }}
               />
             : <LeadPipelineView leads={leads} onOpen={openDetails} onStatusChange={handleStatusChange} onConvert={handleConvert} />}
         </div>
@@ -349,6 +396,39 @@ export default function LeadSegmentPage({ segment = "active" }) {
           </Button>
         </div>
       )}
+
+      <Dialog open={!!assignLead} onOpenChange={(v) => { if (!v) setAssignLead(null); }}>
+        <DialogContent className="rounded-none border-stone-300 max-w-md" data-testid="pool-assign-dialog">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl tracking-tight">Assign lead</DialogTitle>
+            <DialogDescription className="text-xs text-stone-500">{assignLead?.name} will move to this person's Active Leads with its stage and timeline.</DialogDescription>
+          </DialogHeader>
+          <Select value={assignTo} onValueChange={setAssignTo}>
+            <SelectTrigger className="rounded-none border-stone-300" data-testid="pool-assign-select"><SelectValue placeholder="Choose an employee" /></SelectTrigger>
+            <SelectContent className="rounded-none">
+              {profiles.filter((p) => p.is_active !== false).map((p) => <SelectItem key={p.id} value={p.id} className="rounded-none">{p.full_name || p.email} <span className="text-stone-500 ml-1">({p.role})</span></SelectItem>)}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-none" onClick={() => setAssignLead(null)} disabled={poolBusy}>Cancel</Button>
+            <Button className="rounded-none bg-stone-900 hover:bg-stone-800 text-white" onClick={submitAssign} disabled={poolBusy || !assignTo} data-testid="pool-assign-confirm">{poolBusy ? "Assigning…" : "Assign"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!loseLead} onOpenChange={(v) => { if (!v) setLoseLead(null); }}>
+        <DialogContent className="rounded-none border-stone-300 max-w-md" data-testid="pool-lost-dialog">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl tracking-tight">Move to Lost</DialogTitle>
+            <DialogDescription className="text-xs text-stone-500">Why is {loseLead?.name} lost? The reason is saved in the lead timeline.</DialogDescription>
+          </DialogHeader>
+          <Textarea value={loseReason} onChange={(e) => setLoseReason(e.target.value)} placeholder="e.g. Not reachable after 3 calls, budget too low, already hired someone…" className="rounded-none border-stone-300 min-h-[96px]" data-testid="pool-lost-reason" />
+          <DialogFooter>
+            <Button variant="outline" className="rounded-none" onClick={() => setLoseLead(null)} disabled={poolBusy}>Cancel</Button>
+            <Button className="rounded-none bg-rose-600 hover:bg-rose-700 text-white" onClick={submitLose} disabled={poolBusy || loseReason.trim().length < 5} data-testid="pool-lost-confirm">{poolBusy ? "Saving…" : "Move to Lost"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <LeadFormDialog open={formOpen} onOpenChange={setFormOpen} lead={editLead} onSaved={load} />
       <LeadDetailsSheet open={detailsOpen} onOpenChange={setDetailsOpen} lead={activeLead} onEdit={openEdit} onConvert={handleConvert} profiles={profiles} onCallOutcome={() => load()} onAssigneesChanged={load} />

@@ -64,12 +64,17 @@ export const fetchLeadSegment = async ({
 
   if (segment === "lost") {
     query = query.eq("status", "lost");
+  } else if (segment === "unassigned") {
+    // Unassigned pool: live leads with no owner (website leads, deactivated staff's leads).
+    query = query.not("status", "in", "(lost,converted)").is("assigned_to", null);
+    if (status && status !== "all") query = query.eq("status", status);
   } else if (status === "converted") {
     // Converted leads are only shown on the Active page when explicitly asked for.
     query = query.eq("status", "converted");
   } else {
-    // Active Leads = everything still being worked: never lost, never converted.
-    query = query.not("status", "in", "(lost,converted)");
+    // Active Leads = leads someone owns and is working: never lost, never converted,
+    // never ownerless (those are in the Unassigned pool).
+    query = query.not("status", "in", "(lost,converted)").not("assigned_to", "is", null);
     if (status && status !== "all") query = query.eq("status", status);
   }
 
@@ -150,6 +155,23 @@ export const fetchAllLeadSegment = async (params = {}) => {
     page += 1;
   }
   return all;
+};
+
+// Unassigned pool actions (database functions check permissions and write the timeline).
+export const claimUnassignedLead = async (leadId) => {
+  const { data, error } = await supabase.rpc("claim_unassigned_lead", { p_lead_id: leadId });
+  if (error) throw error;
+  return data;
+};
+export const assignUnassignedLead = async (leadId, userId) => {
+  const { data, error } = await supabase.rpc("assign_unassigned_lead", { p_lead_id: leadId, p_user_id: userId });
+  if (error) throw error;
+  return data;
+};
+export const loseUnassignedLead = async (leadId, reason) => {
+  const { data, error } = await supabase.rpc("lose_unassigned_lead", { p_lead_id: leadId, p_reason: reason });
+  if (error) throw error;
+  return data;
 };
 
 export const reviveLostLead = async (leadId, userId, nextStatus = "contacted") => {

@@ -69,9 +69,9 @@ export default function LeadsPage() {
     tag: tagFilter, fromDate, toDate, followup: followupFilter,
   });
 
-  // Active Leads are loaded one page at a time from the database. Lost leads never
-  // appear here (they live on the Lost Leads page); converted leads only appear when
-  // the "Converted" filter or KPI card is selected.
+  // Active Leads are loaded one page at a time from the database and only contain
+  // leads that someone owns. Ownerless leads live in Unassigned Leads, lost ones in
+  // Lost Leads, and converted ones in Customers.
   const load = async () => {
     const seq = ++loadSeq.current;
     setLoading(true);
@@ -223,6 +223,7 @@ export default function LeadsPage() {
           stats={kpis}
           selectedFilter={followupFilter === "all" ? (statusFilter === "converted" ? "converted" : "all") : followupFilter}
           onFilterChange={(filter) => {
+            if (filter === "unassigned") { nav("/leads/unassigned"); return; }
             setPage(1);
             if (filter === "converted") {
               setFollowupFilter("all");

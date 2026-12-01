@@ -4,6 +4,12 @@ Last audited: 2026-09-08 (commit `e2b8bf7`). This file is the source of truth fo
 "what exists and how it works" — read this before making changes, and update it
 when architecture (not just features) changes.
 
+**Gap flag (2026-12-01):** the repo has moved on to commit `f0283cd0` (2026-10-24) without
+a re-audit — roughly 7 weeks / several features of drift, most notably an entire Google
+Drive/Calendar/OAuth integration module (see §8.6) that existed by the time of this note
+but had not been part of any prior audit pass. Don't assume this doc covers anything built
+after `e2b8bf7` except what §8.6 explicitly documents.
+
 ## 1. Infrastructure
 
 - **GitHub:** https://github.com/SUBHENDU9933/Sankalp-Group_Business-Management-System-V1 (public repo, main branch, auto-deploys to Vercel on push)
@@ -450,6 +456,59 @@ loads:
   there. And when a "should obviously pass" RLS failure resists a plausible-
   looking fix, verify with a **real session** (magic-link mint + `pg_net`
   to invoke it) rather than continuing to reason from raw-SQL simulation.
+
+## 8.6 Incident — Google Calendar OAuth tokens dead since 2026-10-12 (diagnosed 2026-12-01)
+
+**Note first:** this whole Google Drive/Calendar/OAuth module (`AdminCalendarSettingsPage.jsx`,
+`google-calendar`, `google-calendar-oauth`, `google-calendar-reconcile`, `google-drive-oauth`,
+`google-drive-storage` Edge Functions, and the `google_calendar_*` / `google_drive_connections`
+tables) was built entirely in the ~7 weeks between this doc's last audit (2026-09-08,
+commit `e2b8bf7`) and the latest commit seen at diagnosis time (`f0283cd0`, 2026-10-24).
+It has not had a full audit pass yet — only this one incident has been investigated. Treat
+the rest of it (Drive's folder-provisioning logic, `schedule_calendar_mappings`,
+`schedule_calendar_sync_items`, the `/calendar`-related routes in `App.js`) as undocumented
+until a proper pass is done.
+
+**Symptom:** Admin → "Google & System Settings" showed Google Calendar and OAuth Status as
+"Not Connected" with a red banner reading "Token has been expired or revoked.", while Google
+Drive Storage showed "Connected".
+
+**Root cause — confirmed from data, not guessed:** This is a genuine Google-side rejection,
+not an app bug. `google_calendar_master_connections.last_error` holds the literal
+`invalid_grant` message Google's own `https://oauth2.googleapis.com/token` endpoint returns
+when a refresh token is dead. The timeline nails it down:
+- Master calendar connected 2026-10-05 18:30 (`info.sankalpgrp@gmail.com`).
+- It refreshed fine once, at 2026-10-12 17:30 — **almost exactly 7 days later** — then every
+  refresh attempt since (the `sankalp_google_calendar_reconcile_30m` pg_cron job, every 30
+  minutes, for ~7 weeks) has failed with the same "Token has been expired or revoked."
+- All 5 employees' **personal** Google Calendar connections (`google_calendar_connections`),
+  all created 2026-10-03 to 10-05, show the same pattern: one successful refresh around
+  2026-10-09, nothing since. They still read `status: "connected"` in the DB only because
+  nothing has actually tried to use them since — the first real sync attempt on any of them
+  will hit the identical error.
+- Google Drive showed "Connected" only because it was reconnected fresh the same day as this
+  diagnosis (2026-12-01). Confirmed via `google-drive-oauth/index.ts` that Drive uses the
+  **exact same** `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` — same Google Cloud
+  project, same OAuth consent screen — as Calendar. Unless the underlying Cloud Console issue
+  is fixed, Drive's refresh token will die the same way around 2026-12-08.
+
+This 7-day-then-dead pattern, across every single connection made in that window, is the
+textbook signature of a Google Cloud **OAuth consent screen stuck in "Testing" publishing
+status**: Google hard-caps refresh tokens issued under Testing to 7 days, regardless of scope
+or activity, and returns exactly this `invalid_grant` error once they lapse. This is a
+Google Cloud Console setting, not something fixable from this repo or Supabase.
+
+**Fix (in Google Cloud Console, for whoever owns that project — not a code change):**
+1. APIs & Services → OAuth consent screen → check "Publishing status". If it says "Testing",
+   click **Publish App** to move it to Production (Google may require verification for the
+   `calendar.events`/`drive` scopes requested — that can take time; there's no code-side
+   workaround for the 7-day cap while it stays in Testing).
+2. Once published (or if the account type can be "Internal" under a Workspace org — not
+   possible here since the connected accounts are plain @gmail.com addresses, which only
+   support "External" consent screens), reconnect: admin clicks "Connect Company Master
+   Calendar" again, and each employee reconnects their personal calendar from Profile, to
+   mint fresh tokens under the corrected publishing status.
+3. Do the same for Google Drive before ~2026-12-08, or it will break identically.
 
 ## 9. Known gaps found during this audit (not yet fixed — flag before assuming they're fine)
 

@@ -165,12 +165,14 @@ function CustomerFormDialog({ open, onOpenChange, customer, profiles, rmRe, onSa
   }, [open, customer, reset, user?.id]);
 
   const teamReIds = useMemo(() => rmRe.filter((a) => a.rm_id === user?.id).map((a) => a.re_id), [rmRe, user?.id]);
+  // Only active users can own / be co-assigned (deactivated users' customers go to Admin).
+  const activeProfiles = useMemo(() => profiles.filter((p) => p.is_active !== false || p.id === customer?.assigned_to), [profiles, customer?.assigned_to]);
   const ownerCandidates = useMemo(() => {
-    if (isAdmin) return profiles;
-    if (isRm({ role })) return profiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
-    return profiles.filter((p) => p.id === user?.id);
-  }, [profiles, isAdmin, role, user?.id, teamReIds]);
-  const assigneeCandidates = useMemo(() => profiles.filter((p) => p.id !== assignedTo && !team.some((a) => (a.user_id || a.profile?.id) === p.id) && (isAdmin || isRm({ role }) || isRe({ role }))), [profiles, assignedTo, team, isAdmin, role]);
+    if (isAdmin) return activeProfiles;
+    if (isRm({ role })) return activeProfiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
+    return activeProfiles.filter((p) => p.id === user?.id);
+  }, [activeProfiles, isAdmin, role, user?.id, teamReIds]);
+  const assigneeCandidates = useMemo(() => activeProfiles.filter((p) => p.id !== assignedTo && !team.some((a) => (a.user_id || a.profile?.id) === p.id) && (isAdmin || isRm({ role }) || isRe({ role }))), [activeProfiles, assignedTo, team, isAdmin, role]);
 
   const onSubmit = async (values) => {
     if (!can("customers", isEdit ? "edit" : "create")) return;

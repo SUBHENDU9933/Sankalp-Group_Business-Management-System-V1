@@ -10,13 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Chip } from "@/components/shared/StatusBadge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Plus, Search, MoreVertical, Pencil, Trash2, ReceiptText, Phone, X, UserPlus } from "lucide-react";
-import { fetchCustomers, createCustomer, updateCustomer, addCustomerAssignee, removeCustomerAssignee, requestDeleteCustomer, cancelDeleteCustomer } from "@/services/customerService";
+import { fetchCustomers, fetchCustomerKpis, createCustomer, updateCustomer, addCustomerAssignee, removeCustomerAssignee, requestDeleteCustomer, cancelDeleteCustomer } from "@/services/customerService";
 import { fetchProfiles } from "@/services/profileService";
 import { fetchRmReAssignments } from "@/services/rmReService";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { formatDate } from "@/utils/format";
+import { formatDate, formatINR } from "@/utils/format";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -45,12 +45,14 @@ export default function CustomersPage() {
   const [ownerFilter, setOwnerFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState(null);
+  const [kpis, setKpis] = useState(null);
+  const nav = useNavigate();
 
   const load = async () => {
     setLoading(true);
     try {
-      const [customers, members, links] = await Promise.all([fetchCustomers(), fetchProfiles(), fetchRmReAssignments()]);
-      setList(customers); setProfiles(members); setRmRe(links);
+      const [customers, members, links, k] = await Promise.all([fetchCustomers(), fetchProfiles(), fetchRmReAssignments(), fetchCustomerKpis().catch(() => null)]);
+      setList(customers); setProfiles(members); setRmRe(links); setKpis(k);
     } catch (e) { toast.error(e.message); } finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
@@ -83,8 +85,21 @@ export default function CustomersPage() {
 
   return (
     <div data-testid="customers-page">
-      <PageHeader subtitle="Phase 3" title="Customer Management" actions={can("customers", "create") ? <Button onClick={() => { setEdit(null); setOpen(true); }} className="rounded-none bg-orange-500 hover:bg-orange-600 text-white" data-testid="customer-add-button"><Plus className="w-4 h-4" />New Customer</Button> : null} />
+      <PageHeader subtitle="Customers come only from converted leads · Convert a lead after its booking advance" title="Customer Management" />
       <PageBody>
+        {kpis && (
+          <div className="mb-4 grid grid-cols-2 md:grid-cols-4 gap-3" data-testid="customer-kpis">
+            {[
+              ["Customers", kpis.customers?.toLocaleString("en-IN")],
+              ["Running projects", kpis.running_projects?.toLocaleString("en-IN")],
+              ["Collected", kpis.money_customers ? formatINR(kpis.collected) : "—"],
+              ["Outstanding", kpis.money_customers ? formatINR(kpis.outstanding) : "—"],
+            ].map(([label, value]) => (
+              <div key={label} className="bg-white border border-stone-200 p-4"><div className="text-[10px] tracking-[0.12em] uppercase font-semibold text-stone-500">{label}</div><div className="font-display text-2xl font-bold tabular-nums mt-1 text-stone-900">{value ?? "—"}</div></div>
+            ))}
+            {kpis.money_customers < kpis.customers && <div className="col-span-2 md:col-span-4 text-[11px] text-stone-500">Collected and outstanding include only the {kpis.money_customers} customer{kpis.money_customers !== 1 ? "s" : ""} you own or are co-assigned to.</div>}
+          </div>
+        )}
         <div className="bg-white border border-stone-200 flex items-center gap-2 px-4 py-3 flex-wrap">
           <Search className="w-4 h-4 text-stone-400" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, phone, address…" className="border-0 shadow-none focus-visible:ring-0 px-0 rounded-none h-8 flex-1 min-w-[220px]" data-testid="customers-search" />
@@ -109,14 +124,14 @@ export default function CustomersPage() {
                 </tr></thead>
                 <tbody className="grid-divider-y">{filtered.map((c) => {
                   const co = (c.assignees || []).map((a) => a.profile).filter(Boolean).filter((p) => p.id !== c.assigned_to);
-                  return <tr key={c.id} className={cn("hover:bg-stone-50", c.delete_request && "bg-rose-50/40")} data-testid={`customer-row-${c.id}`}>
+                  return <tr key={c.id} className={cn("hover:bg-stone-50 cursor-pointer", c.delete_request && "bg-rose-50/40")} data-testid={`customer-row-${c.id}`} onClick={() => nav(`/customers/${c.id}`)}>
                     <td className="px-4 py-3 font-medium">{c.name}{c.delete_request && <div className="text-[10px] tracking-widest uppercase text-rose-600 mt-1 font-semibold">Delete pending</div>}</td>
-                    <td className="px-4 py-3 text-stone-700"><a href={`tel:${c.phone}`} className="inline-flex items-center gap-1 hover:underline"><Phone className="w-3 h-3" />{c.phone}</a></td>
+                    <td className="px-4 py-3 text-stone-700"><a href={`tel:${c.phone}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 hover:underline"><Phone className="w-3 h-3" />{c.phone}</a></td>
                     <td className="px-4 py-3 text-stone-700">{c.address || "—"}</td><td className="px-4 py-3 text-stone-700 max-w-[280px] truncate">{c.project_details || "—"}</td>
                     <td className="px-4 py-3">{c.linked_lead_id ? <span className="font-mono text-xs">From Lead</span> : <span className="text-stone-400 text-xs">Manual</span>}</td>
                     <td className="px-4 py-3"><div className="flex items-center gap-2"><Avatar profile={c.assigned_profile} /><span className="text-xs font-medium">{ownerName(c)}</span>{co.length > 0 && <span className="inline-flex -space-x-1">{co.slice(0, 3).map((p) => <Avatar key={p.id} profile={p} />)}{co.length > 3 && <span className="inline-flex w-6 h-6 rounded-full bg-stone-200 text-[10px] items-center justify-center">+{co.length - 3}</span>}</span>}</div></td>
                     <td className="px-4 py-3 text-stone-600">{formatDate(c.created_at)}</td>
-                    <td className="px-4 py-3 text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="rounded-none h-8 w-8" data-testid={`customer-actions-${c.id}`}><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="rounded-none border-stone-300">
+                    <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="rounded-none h-8 w-8" data-testid={`customer-actions-${c.id}`}><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="rounded-none border-stone-300">
                       {can("customers", "edit") && <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => { setEdit(c); setOpen(true); }}><Pencil className="w-4 h-4 mr-2" />Edit</DropdownMenuItem>}
                       {can("receipts", "create") && <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => nav(`/receipts?customer=${c.id}`)}><ReceiptText className="w-4 h-4 mr-2" />New Receipt</DropdownMenuItem>}
                       {c.delete_request ? <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => handleCancelDelete(c)}><X className="w-4 h-4 mr-2" />Cancel Delete</DropdownMenuItem> : can("customers", "delete") && <DropdownMenuItem className="rounded-none cursor-pointer text-rose-600" onClick={() => handleRequestDelete(c)} data-testid={`customer-delete-${c.id}`}><Trash2 className="w-4 h-4 mr-2" />Request Delete</DropdownMenuItem>}
@@ -150,12 +165,14 @@ function CustomerFormDialog({ open, onOpenChange, customer, profiles, rmRe, onSa
   }, [open, customer, reset, user?.id]);
 
   const teamReIds = useMemo(() => rmRe.filter((a) => a.rm_id === user?.id).map((a) => a.re_id), [rmRe, user?.id]);
+  // Only active users can own / be co-assigned (deactivated users' customers go to Admin).
+  const activeProfiles = useMemo(() => profiles.filter((p) => p.is_active !== false || p.id === customer?.assigned_to), [profiles, customer?.assigned_to]);
   const ownerCandidates = useMemo(() => {
-    if (isAdmin) return profiles;
-    if (isRm({ role })) return profiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
-    return profiles.filter((p) => p.id === user?.id);
-  }, [profiles, isAdmin, role, user?.id, teamReIds]);
-  const assigneeCandidates = useMemo(() => profiles.filter((p) => p.id !== assignedTo && !team.some((a) => (a.user_id || a.profile?.id) === p.id) && (isAdmin || isRm({ role }) || isRe({ role }))), [profiles, assignedTo, team, isAdmin, role]);
+    if (isAdmin) return activeProfiles;
+    if (isRm({ role })) return activeProfiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
+    return activeProfiles.filter((p) => p.id === user?.id);
+  }, [activeProfiles, isAdmin, role, user?.id, teamReIds]);
+  const assigneeCandidates = useMemo(() => activeProfiles.filter((p) => p.id !== assignedTo && !team.some((a) => (a.user_id || a.profile?.id) === p.id) && (isAdmin || isRm({ role }) || isRe({ role }))), [activeProfiles, assignedTo, team, isAdmin, role]);
 
   const onSubmit = async (values) => {
     if (!can("customers", isEdit ? "edit" : "create")) return;

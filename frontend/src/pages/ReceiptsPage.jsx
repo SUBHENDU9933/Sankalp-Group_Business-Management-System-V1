@@ -34,6 +34,8 @@ export default function ReceiptsPage() {
   const { user, isAdmin } = useAuth();
   const [searchParams] = useSearchParams();
   const preselectCustomer = searchParams.get("customer");
+  // ?lead=<id> opens a booking receipt for that lead (used by the Convert to Customer wizard).
+  const preselectLead = searchParams.get("lead");
   const [list, setList] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [leads, setLeads] = useState([]);
@@ -53,7 +55,7 @@ export default function ReceiptsPage() {
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []);
-  useEffect(() => { if (preselectCustomer && !loading) setOpen(true); }, [preselectCustomer, loading]);
+  useEffect(() => { if ((preselectCustomer || preselectLead) && !loading) setOpen(true); }, [preselectCustomer, preselectLead, loading]);
 
   const filtered = useMemo(() => list.filter((r) => {
     if (!search) return true;
@@ -209,6 +211,7 @@ export default function ReceiptsPage() {
         customers={customers}
         leads={leads}
         defaultCustomerId={preselectCustomer || ""}
+        defaultLeadId={preselectLead || ""}
         receipt={editReceipt}
         onSaved={load}
       />
@@ -216,7 +219,7 @@ export default function ReceiptsPage() {
   );
 }
 
-function ReceiptFormDialog({ open, onOpenChange, customers, leads, defaultCustomerId, receipt, onSaved }) {
+function ReceiptFormDialog({ open, onOpenChange, customers, leads, defaultCustomerId, defaultLeadId = "", receipt, onSaved }) {
   const { user } = useAuth();
   const isEdit = Boolean(receipt?.id);
   const [submitting, setSubmitting] = useState(false);
@@ -237,9 +240,9 @@ function ReceiptFormDialog({ open, onOpenChange, customers, leads, defaultCustom
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     };
     reset({
-      for_type: receipt?.lead_id && !receipt?.customer_id ? "lead" : "customer",
+      for_type: (receipt?.lead_id && !receipt?.customer_id) || (!receipt && defaultLeadId) ? "lead" : "customer",
       customer_id: receipt?.customer_id || defaultCustomerId || "",
-      lead_id: receipt?.lead_id || "",
+      lead_id: receipt?.lead_id || (!receipt ? defaultLeadId : "") || "",
       project_id: receipt?.project_id || "",
       amount: receipt?.amount ?? "",
       payment_mode: receipt?.payment_mode || "cash",
@@ -248,7 +251,7 @@ function ReceiptFormDialog({ open, onOpenChange, customers, leads, defaultCustom
       note: receipt?.note || "",
       receipt_date: toLocalInputValue(receipt?.created_at),
     });
-  }, [open, defaultCustomerId, receipt, reset]);
+  }, [open, defaultCustomerId, defaultLeadId, receipt, reset]);
 
   const handleAttachUpload = async (e) => {
     const files = Array.from(e.target.files || []);

@@ -13,6 +13,7 @@ import LeadsPage from "@/pages/LeadsPage";
 import SchedulePage from "@/pages/SchedulePage";
 import LeadSegmentPage from "@/pages/LeadSegmentPage";
 import CustomersPage from "@/pages/CustomersPage";
+import CustomerDetailPage from "@/pages/CustomerDetailPage";
 import ReceiptsPage from "@/pages/ReceiptsPage";
 import ReceiptPrintPage from "@/pages/ReceiptPrintPage";
 import ProjectsPage from "@/pages/ProjectsPage";
@@ -90,7 +91,7 @@ function App() {
               <Route path="/leads/legacy" element={<LeadsPage />} />
             </Route>
             <Route element={<PermissionRoute resource="schedule" />}><Route path="/schedule" element={<SchedulePage />} /></Route>
-            <Route element={<PermissionRoute resource="customers" />}><Route path="/customers" element={<CustomersPage />} /></Route>
+            <Route element={<PermissionRoute resource="customers" />}><Route path="/customers" element={<CustomersPage />} /><Route path="/customers/:id" element={<CustomerDetailPage />} /></Route>
             <Route element={<PermissionRoute resource="estimates" />}><Route path="/estimates" element={<EstimatesPage />} /><Route path="/estimate-v2" element={<Navigate to="/estimator-v2.html" replace />} /></Route>
             <Route element={<PermissionRoute resource="receipts" />}><Route path="/receipts" element={<ReceiptsPage />} /></Route>
             <Route element={<PermissionRoute resource="projects" />}><Route path="/projects" element={<ProjectsPage />} /><Route path="/projects/:id" element={<ProjectDetailPage />} /></Route>

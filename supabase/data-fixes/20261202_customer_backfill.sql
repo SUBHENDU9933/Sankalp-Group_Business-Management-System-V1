@@ -1,0 +1,13 @@
+-- Run once on 2026-12-02 after migration 20261201223930 (approved: "Ok .. go for it").
+-- Backups: private.backup_20261202_customers, private.backup_20261202_receipts.
+-- a) Customers with no owner get their lead's owner when that person is active
+--    (result: SUPARNA DUTTA). Jarjis ali khan, SUSHMITA ROY and SABYASACHI SARKAR still
+--    belong to deactivated staff and need an owner chosen by Subhendu.
+-- b) 11 customers created by hand (before conversion became the only path) each got a
+--    backing lead: status converted, locked, source 'Other', tag 'Legacy customer',
+--    same owner/creator/created_at, linked via customers.linked_lead_id.
+--    SANKALP OFFICIAL (internal office account) was left without a lead.
+-- c) Yasmin Ahasan: advance receipts SG-01111 (₹35,000) and SG-01124 (₹72,700), taken
+--    while she was a lead, linked to her customer and her single project.
+-- Exact SQL as executed is in the session log; it inserted leads from customers where
+-- deleted_at is null and linked_lead_id is null and name not ilike 'SANKALP OFFICIAL%'.

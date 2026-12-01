@@ -228,42 +228,47 @@ export const adminDeleteLead = async (id, userId) => {
   if (error) throw error;
 };
 
-export const convertLeadToCustomer = async (lead, userId) => {
-  const { data: customer, error: cErr } = await supabase
-    .from("customers")
-    .insert([{
-      name: lead.name,
-      phone: lead.phone,
-      address: lead.location,
-      project_details: `${lead.project_type || ""} — ${lead.requirement || ""}`.trim(),
-      linked_lead_id: lead.id,
-      created_by: userId,
-    }])
-    .select("*")
-    .single();
-  if (cErr) throw cErr;
-  const { error: lErr } = await supabase
-    .from("leads")
-    .update({ status: "converted", is_locked: true })
-    .eq("id", lead.id);
-  if (lErr) throw lErr;
-
-  // Move the existing physical Drive folder instead of creating/copying a new one.
-  // The same Drive folder and file IDs are retained through Lead → Customer conversion.
-  const { data: moveResult, error: moveError } = await supabase.functions.invoke("google-drive-storage", {
-    body: { action: "move_lead_to_customer", lead_id: lead.id, customer_id: customer.id },
+// Lead → Customer, in ONE database transaction (convert_lead_to_customer):
+// customer + project + receipts + lead lock. Requires a Token/Advance receipt on the lead.
+// The Google Drive folder move runs afterwards; if it fails the customer still exists and
+// the move can be retried, so it is reported as a warning instead of an error.
+export const convertLeadToCustomer = async (lead, _userId, { customer = {}, project = {} } = {}) => {
+  const { data, error } = await supabase.rpc("convert_lead_to_customer", {
+    p_lead_id: lead.id,
+    p_customer: customer,
+    p_project: project,
   });
-  if (moveError) {
-    // Do not silently lose the lifecycle association if Drive migration failed.
-    // The Customer record remains linked; retrying conversion can safely retry the move.
-    let message = moveError.message;
-    try { const details = await moveError.context?.json?.(); message = details?.error || message; } catch (_) {}
-    throw new Error(message || "Customer created, but Google Drive folder could not be moved.");
+  if (error) throw error;
+  const result = { ...(data || {}), driveWarning: null };
+  try {
+    const { data: moveResult, error: moveError } = await supabase.functions.invoke("google-drive-storage", {
+      body: { action: "move_lead_to_customer", lead_id: lead.id, customer_id: result.customer_id },
+    });
+    if (moveError || moveResult?.success !== true) {
+      let message = moveError?.message || "Drive folder move was not confirmed";
+      try { const details = await moveError?.context?.json?.(); message = details?.error || message; } catch (_) {}
+      result.driveWarning = message;
+    }
+  } catch (e) {
+    result.driveWarning = e.message || "Drive folder move failed";
   }
-  if (moveResult?.success !== true) throw new Error("Customer created, but Google Drive folder move was not confirmed.");
+  return result;
+};
 
-  await supabase.from("receipts").update({ customer_id: customer.id }).eq("lead_id", lead.id).is("customer_id", null);
-  return customer;
+// Data the Convert wizard needs: receipts taken while this was a lead, and the
+// latest approved/sent estimate value (V1 or V2) to suggest the project value.
+export const fetchConversionContext = async (leadId) => {
+  const [rec, v1, v2] = await Promise.all([
+    supabase.from("receipts").select("id,receipt_no,amount,payment_purpose,payment_mode,created_at").eq("lead_id", leadId).is("deleted_at", null).order("created_at", { ascending: false }),
+    supabase.from("estimates").select("id,estimate_no,final_amount,status,created_at").eq("lead_id", leadId).is("deleted_at", null).order("created_at", { ascending: false }),
+    supabase.from("estimates_v2").select("id,estimate_no,final_amount,status,created_at").eq("lead_id", leadId).is("deleted_at", null).order("created_at", { ascending: false }),
+  ]);
+  if (rec.error) throw rec.error;
+  const estimates = [...(v1.data || []), ...(v2.data || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const best = estimates.find((e) => String(e.status || "").toLowerCase() === "approved")
+    || estimates.find((e) => String(e.status || "").toLowerCase() === "sent")
+    || null;
+  return { receipts: rec.data || [], estimates, suggestedEstimate: best };
 };
 
 // All non-deleted leads without profile joins or assignee look-ups, fetched in

@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchLostLeadKpis } from "@/services/lostLeadKpiService";
-import { updateLeadStatus, requestDelete, cancelDeleteRequest, convertLeadToCustomer, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
+import { updateLeadStatus, requestDelete, cancelDeleteRequest, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
 import { exportLeadsCSV } from "@/utils/leadCsv";
 import LeadFilters from "@/components/leads/LeadFilters";
 import LeadBulkActionBar from "@/components/leads/LeadBulkActionBar";
@@ -21,6 +21,7 @@ import LeadTableView from "@/components/leads/LeadTableView";
 import LeadPipelineView from "@/components/leads/LeadPipelineView";
 import LeadDetailsSheet from "@/components/leads/LeadDetailsSheet";
 import LeadFormDialog from "@/components/leads/LeadFormDialog";
+import ConvertLeadWizard from "@/components/leads/ConvertLeadWizard";
 
 export default function LeadSegmentPage({ segment = "active" }) {
   const isLost = segment === "lost";
@@ -55,6 +56,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState(new Set());
   const [activeLead, setActiveLead] = useState(null);
+  const [convertLead, setConvertLead] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [editLead, setEditLead] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -113,8 +115,9 @@ export default function LeadSegmentPage({ segment = "active" }) {
   const handleConvert = async (lead) => {
     if (!can("customers", "create")) return toast.error("You do not have permission to convert leads");
     if (lead.is_locked || lead.status === "converted") return toast.info("This lead is already converted");
-    try { await convertLeadToCustomer(lead, user.id); toast.success("Converted to customer"); nav("/customers"); }
-    catch (e) { toast.error(e.message || "Convert failed"); }
+    if (!lead.assigned_to) { toast.info("Claim or assign this lead before converting"); return; }
+    setDetailsOpen(false);
+    setConvertLead(lead);
   };
   const handleRequestDelete = async (lead) => {
     if (!can("leads", "delete")) return toast.error("You do not have permission to delete leads");
@@ -430,6 +433,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
         </DialogContent>
       </Dialog>
 
+      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id) nav(`/customers/${r.customer_id}`); }} />
       <LeadFormDialog open={formOpen} onOpenChange={setFormOpen} lead={editLead} onSaved={load} />
       <LeadDetailsSheet open={detailsOpen} onOpenChange={setDetailsOpen} lead={activeLead} onEdit={openEdit} onConvert={handleConvert} profiles={profiles} onCallOutcome={() => load()} onAssigneesChanged={load} />
     </div>

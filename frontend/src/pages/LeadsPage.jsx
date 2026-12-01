@@ -3,13 +3,14 @@ import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Plus, Upload, Download, ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
-import { updateLeadStatus, requestDelete, cancelDeleteRequest, convertLeadToCustomer, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
+import { updateLeadStatus, requestDelete, cancelDeleteRequest, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
 import { fetchProfiles } from "@/services/profileService";
 import { fetchLeadPaymentTotals } from "@/services/leadPaymentService";
 import { fetchLeadSegment, fetchAllLeadSegment, fetchActiveLeadKpis } from "@/services/leadSegmentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import LeadFormDialog from "@/components/leads/LeadFormDialog";
+import ConvertLeadWizard from "@/components/leads/ConvertLeadWizard";
 import LeadKpiStrip from "@/components/leads/LeadKpiStrip";
 import LeadFilters from "@/components/leads/LeadFilters";
 import LeadTableView from "@/components/leads/LeadTableView";
@@ -46,6 +47,7 @@ export default function LeadsPage() {
   const [editLead, setEditLead] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [activeLead, setActiveLead] = useState(null);
+  const [convertLead, setConvertLead] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [selected, setSelected] = useState(new Set());
   const loadSeq = useRef(0);
@@ -128,9 +130,9 @@ export default function LeadsPage() {
   const handleConvert = async (lead) => {
     if (!can("customers", "create")) { toast.error("You do not have permission to convert leads to customers"); return; }
     if (lead.is_locked || lead.status === "converted") { toast.info("This lead is already converted"); return; }
-    if (!window.confirm(`Convert "${lead.name}" to a customer? This will lock the lead.`)) return;
-    try { await convertLeadToCustomer(lead, user.id); toast.success("Converted to customer"); load(); nav("/customers"); }
-    catch (e) { toast.error(e.message || "Convert failed"); }
+    if (!lead.assigned_to) { toast.info("Claim or assign this lead before converting"); return; }
+    setDetailsOpen(false);
+    setConvertLead(lead);
   };
 
   const handleRequestDelete = async (lead) => {
@@ -260,6 +262,7 @@ export default function LeadsPage() {
           </div>
         </div>
       </PageBody>
+      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id) nav(`/customers/${r.customer_id}`); }} />
       <LeadFormDialog open={formOpen} onOpenChange={setFormOpen} lead={editLead} onSaved={load} />
       <LeadImportDialog open={importOpen} onOpenChange={setImportOpen} rmOptions={profiles} onImported={load} />
       <LeadDetailsSheet open={detailsOpen} onOpenChange={setDetailsOpen} lead={activeLead} onEdit={openEdit} onConvert={handleConvert} profiles={profiles} onAssigneesChanged={load} onLeadUpdated={(updated) => { setActiveLead(updated); load(); }} />

@@ -135,6 +135,31 @@ Deno.serve(async(req:Request)=>{
       const {data:master}=await admin.from("google_calendar_master_connections").select("google_email,calendar_id,calendar_email,status,connected_at,last_synced_at,last_error").maybeSingle();
       return json({connected:Boolean(c?.status==="connected"),connection:c||null,master_calendar:master||null,master_connected:Boolean(master?.status==="connected")});
     }
+    if(action==="status_all"){
+      const {data:me}=await admin.from("profiles").select("is_admin").eq("id",u.user.id).single();
+      if(!me?.is_admin)return json({error:"Only admin can view all employees' calendar connections"},403);
+      const {data:profiles,error:pe}=await admin.from("profiles").select("id,full_name,email,role,is_active").eq("is_active",true).order("full_name",{ascending:true});
+      if(pe)throw new Error(pe.message);
+      const {data:connections,error:ce}=await admin.from("google_calendar_connections").select("user_id,google_email,status,connected_at,last_synced_at,last_error");
+      if(ce)throw new Error(ce.message);
+      const byUser=new Map((connections||[]).map((c:any)=>[c.user_id,c]));
+      const employees=(profiles||[]).map((p:any)=>{
+        const c=byUser.get(p.id);
+        return {
+          user_id:p.id,
+          full_name:p.full_name,
+          email:p.email,
+          role:p.role,
+          status:c?.status||"not_connected",
+          connected:Boolean(c?.status==="connected"),
+          google_email:c?.google_email||null,
+          connected_at:c?.connected_at||null,
+          last_synced_at:c?.last_synced_at||null,
+          last_error:c?.last_error||null,
+        };
+      });
+      return json({employees});
+    }
     if(action==="disconnect"){
       if(connectionType==="master"){
         const {data:me}=await admin.from("profiles").select("is_admin").eq("id",u.user.id).single();

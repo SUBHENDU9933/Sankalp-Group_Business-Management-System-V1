@@ -21,6 +21,7 @@ import {
   fetchGoogleCalendarConnection,
   startGoogleCalendarOAuth,
   disconnectGoogleCalendar,
+  fetchAllEmployeeCalendarConnections,
 } from "@/services/scheduleService";
 import {
   fetchGoogleDriveStatus,
@@ -36,6 +37,9 @@ export default function AdminCalendarSettingsPage() {
   const [driveStatus, setDriveStatus] = useState(null);
   const [driveWorking, setDriveWorking] = useState(false);
   const [driveQuota, setDriveQuota] = useState(null);
+  const [employeeConnections, setEmployeeConnections] = useState([]);
+  const [employeeConnectionsLoading, setEmployeeConnectionsLoading] = useState(true);
+  const [employeeConnectionsError, setEmployeeConnectionsError] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -61,6 +65,17 @@ export default function AdminCalendarSettingsPage() {
       toast.error(e.message);
     } finally {
       setLoading(false);
+    }
+
+    setEmployeeConnectionsLoading(true);
+    try {
+      setEmployeeConnections(await fetchAllEmployeeCalendarConnections());
+      setEmployeeConnectionsError(null);
+    } catch (e) {
+      setEmployeeConnections([]);
+      setEmployeeConnectionsError(e.message || "Could not load employee calendar status");
+    } finally {
+      setEmployeeConnectionsLoading(false);
     }
   };
 
@@ -597,6 +612,118 @@ export default function AdminCalendarSettingsPage() {
                 <RefreshCw className="mr-1.5 h-4 w-4" />
                 Refresh
               </Button>
+            </div>
+          </div>
+
+          <div
+            className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:p-7 dark:border-slate-800 dark:bg-slate-900"
+            data-testid="employee-calendar-connections-section"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-4">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-slate-100 dark:bg-slate-800">
+                  <UserCircle2 className="h-7 w-7 text-slate-600 dark:text-slate-300" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-950 dark:text-white">
+                    Employee Calendar Connections
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">
+                    Each employee connects their own personal Google Calendar
+                    from their Profile page. If someone&apos;s connection
+                    breaks (e.g. a revoked or expired Google token), it shows
+                    here so you know who to tell to reconnect.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 overflow-x-auto">
+              {employeeConnectionsLoading ? (
+                <div className="py-6 text-center text-sm text-slate-500">
+                  Loading employee connections…
+                </div>
+              ) : employeeConnectionsError ? (
+                <div className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  {employeeConnectionsError}
+                </div>
+              ) : employeeConnections.length === 0 ? (
+                <div className="py-6 text-center text-sm text-slate-500">
+                  No employees found.
+                </div>
+              ) : (
+                <table className="w-full min-w-[640px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800">
+                      <th className="py-2 pr-3 font-semibold">Employee</th>
+                      <th className="py-2 pr-3 font-semibold">Status</th>
+                      <th className="py-2 pr-3 font-semibold">Connected Google Account</th>
+                      <th className="py-2 pr-3 font-semibold">Last Synced</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {employeeConnections.map((emp) => {
+                      const isConnected = emp.status === "connected";
+                      const isError = emp.status === "error";
+                      return (
+                        <tr
+                          key={emp.user_id}
+                          className="border-b border-slate-100 last:border-0 dark:border-slate-800/60"
+                        >
+                          <td className="py-3 pr-3">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              {emp.full_name || emp.email || "—"}
+                            </div>
+                            <div className="text-xs text-slate-500">{emp.email}</div>
+                          </td>
+                          <td className="py-3 pr-3">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold " +
+                                (isConnected
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                  : isError
+                                  ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                                  : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300")
+                              }
+                            >
+                              <span
+                                className={
+                                  "h-1.5 w-1.5 rounded-full " +
+                                  (isConnected
+                                    ? "bg-emerald-500"
+                                    : isError
+                                    ? "bg-rose-500"
+                                    : "bg-amber-500")
+                                }
+                              />
+                              {isConnected
+                                ? "Connected"
+                                : isError
+                                ? "Error"
+                                : "Not Connected"}
+                            </span>
+                            {emp.last_error && (
+                              <div className="mt-1 max-w-xs text-xs text-rose-600 dark:text-rose-300">
+                                {emp.last_error}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 pr-3 text-slate-700 dark:text-slate-300">
+                            {emp.google_email || "—"}
+                          </td>
+                          <td className="py-3 pr-3 text-slate-500">
+                            {emp.last_synced_at
+                              ? new Date(emp.last_synced_at).toLocaleString()
+                              : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
 

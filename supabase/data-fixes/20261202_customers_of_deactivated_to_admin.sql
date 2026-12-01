@@ -1,0 +1,6 @@
+-- Applied 2026-12-02 (descriptive record). Agreed with Subhendu: customers without an active owner go to Admin.
+-- Backups: private.backup_20261202_customer_owner_release, private.backup_20261202_customer_assignees_release
+--
+-- 1) select private.release_user_customers(id) from public.profiles where is_active = false;
+--    -> Sarmistha Halder: SABYASACHI SARKAR, SUSHMITA ROY moved to Admin Subhendu Biswas.
+-- 2) Customer "Jarjis ali khan" (owner was NULL) -> Admin Subhendu Biswas, timeline note on linked lead.

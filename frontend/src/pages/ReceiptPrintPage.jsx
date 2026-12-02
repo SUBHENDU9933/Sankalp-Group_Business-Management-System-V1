@@ -3,17 +3,15 @@ import { useParams, Link } from "react-router-dom";
 import { fetchReceiptById, fetchReceiptAttachments } from "@/services/receiptService";
 import { Button } from "@/components/ui/button";
 import { formatINR, formatDate } from "@/utils/format";
-import { Printer, ArrowLeft, ShieldCheck, User as UserIcon, Clock, CalendarDays, Phone, Globe, MapPin, FileText, Coins, BookOpen, Layers, Wallet, Briefcase, Hash, NotebookPen, ScanLine } from "lucide-react";
+import { Printer, ArrowLeft, ShieldCheck, User as UserIcon, Clock, CalendarDays, MapPin, FileText, Coins, BookOpen, Layers, Wallet, Briefcase, Hash, NotebookPen, ScanLine } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { SANKALP_TAGLINE_BN, SANKALP_CONTACT } from "@/lib/brand";
-import logo from "@/assets/receipt/sankalp-logo.png";
-import headerRoom from "@/assets/receipt/header-room.jpg";
+import headerImg from "@/assets/receipt/receipt-header.png";
+import footerImg from "@/assets/receipt/receipt-footer.png";
 
 const NAVY = "#0B2D6B";
 const ORANGE = "#F26A1B";
 const GOLD = "#E8B04A";
-// Receipt-only phone number (agreed with Subhendu 2026-12-03). Other pages keep SANKALP_CONTACT.phone.
-const RECEIPT_PHONE = "+91 9748297025";
+// Header/footer are Subhendu's artwork (footer carries the receipt phone +91 9748297025).
 
 const numToWords = (num) => {
   if (num == null || isNaN(num)) return "";
@@ -105,33 +103,10 @@ export default function ReceiptPrintPage() {
 
       {/* A4 Receipt page — premium design (2026-12) */}
       <div className="receipt-a4 rcp mx-auto bg-white print-page shadow-xl print:shadow-none border border-slate-200 print:border-none relative overflow-hidden flex flex-col" data-testid="receipt-print-document">
-        {/* HEADER */}
-        <div className="relative h-[170px] shrink-0">
-          <img src={headerRoom} alt="" className="absolute top-0 right-0 h-[168px] w-[300px] object-cover" />
-          <div className="absolute inset-y-0 right-[250px] w-[90px] bg-gradient-to-r from-white to-transparent" />
-          {/* top-left swoosh */}
-          <svg className="absolute top-0 left-0" width="150" height="110" viewBox="0 0 150 110" aria-hidden="true">
-            <path d="M0 0 H150 C90 10 40 45 0 110 Z" fill={NAVY} />
-            <path d="M0 0 H105 C60 12 25 40 0 80 Z" fill={ORANGE} opacity="0.95" />
-          </svg>
-          <div className="absolute left-[44px] top-[30px] flex items-center gap-5">
-            <img src={logo} alt="Sankalp Interior Solution" className="h-[92px] w-auto" />
-            <div className="w-[2px] h-[86px] bg-slate-800/80" />
-            <div>
-              <div className="font-display font-extrabold leading-[1.05] text-[25px] tracking-tight" style={{ color: NAVY }}>SANKALP GROUP &amp;<br />BUSINESS SOLUTIONS</div>
-              <div className="mt-2 inline-block rounded-md px-3 py-1 font-bengali font-bold text-white text-[15px]" style={{ background: ORANGE }}>“{SANKALP_TAGLINE_BN}।”</div>
-            </div>
-          </div>
-          {/* bottom waves of the header */}
-          <svg className="absolute bottom-0 left-0 w-full" height="44" viewBox="0 0 794 44" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 30 C200 6 420 40 794 4 V44 H0 Z" fill="#fff" />
-            <path d="M0 33 C220 12 430 42 794 8" stroke={NAVY} strokeWidth="5" fill="none" />
-            <path d="M0 38 C230 18 450 46 794 14" stroke={ORANGE} strokeWidth="3" fill="none" />
-            <path d="M120 42 C300 26 520 46 794 22" stroke={GOLD} strokeWidth="2" fill="none" />
-          </svg>
-        </div>
+        {/* HEADER — Subhendu's artwork (logo, name, tagline, photo, waves) */}
+        <img src={headerImg} alt="Sankalp Group & Business Solutions" className="w-full h-auto block shrink-0" />
 
-        <div className="relative z-10 px-7 flex-1 flex flex-col">
+        <div className="relative z-10 px-7 flex flex-col">
           {/* DATE + SI NO */}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center mt-1 text-[15px] text-slate-900">
             <div className="flex items-center gap-2">
@@ -247,37 +222,10 @@ export default function ReceiptPrintPage() {
             </ul>
           </div>
 
-          {/* FOOTER PILL */}
-          <div className="mt-3 rounded-full px-6 py-2.5 grid grid-cols-[1fr_auto_1fr] items-center text-white border-[3px]" style={{ background: `linear-gradient(90deg, ${NAVY}, #12398F)`, borderColor: GOLD }}>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full grid place-items-center shrink-0" style={{ background: GOLD }}><Phone className="w-5 h-5" style={{ color: NAVY }} /></div>
-              <div>
-                <div className="text-[11px] tracking-wider uppercase font-semibold">Call / Whatsapp</div>
-                <div className="font-extrabold text-[19px] leading-tight">{RECEIPT_PHONE}</div>
-              </div>
-            </div>
-            <div className="w-[2px] h-10 mx-4" style={{ background: GOLD }} />
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-full grid place-items-center shrink-0" style={{ background: GOLD }}><Globe className="w-5 h-5" style={{ color: NAVY }} /></div>
-              <div>
-                <div className="text-[11px] tracking-wider uppercase font-semibold">Visit Our Website</div>
-                <div className="font-extrabold text-[17px] leading-tight">{SANKALP_CONTACT.website}</div>
-              </div>
-            </div>
-          </div>
-          <div className="mt-2 text-center text-[11.5px] text-slate-800 flex items-start gap-1.5 justify-center px-6">
-            <MapPin className="w-4 h-4 mt-0.5 shrink-0" style={{ color: ORANGE }} />
-            <span><span className="font-bold">Office:</span> {SANKALP_CONTACT.address}</span>
-          </div>
         </div>
 
-        {/* bottom waves */}
-        <div className="h-[64px] shrink-0" />
-        <svg className="absolute bottom-0 left-0 w-full" height="64" viewBox="0 0 794 64" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 30 C260 2 520 46 794 14 V64 H0 Z" fill={NAVY} />
-          <path d="M0 26 C260 -2 520 42 794 10" stroke={GOLD} strokeWidth="3.5" fill="none" />
-          <path d="M0 48 C280 26 540 62 794 34 V64 H0 Z" fill="#12398F" />
-        </svg>
+        {/* FOOTER — Subhendu's artwork (call / website pill, office address, waves) */}
+        <img src={footerImg} alt="Call / WhatsApp +91 9748297025 · www.sankalpinterior.com" className="w-full h-auto block shrink-0 mt-auto" />
       </div>
 
       {/* PAGE 2 — Attachments (only if any) */}

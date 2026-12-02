@@ -1,0 +1,13 @@
+-- Applied 2026-12-02, decisions by Subhendu (Group numbers = review sheet).
+-- Undo data: private.lead_merge_log, private.backup_20261202_dup_round2_{customers,receipts,assignees}
+-- G3  Jarjis ali khan: test conversion -> test customer ef5fe9a7 soft-deleted, 2 leads merged, lead -> Lost
+-- G5  Sanjay Dahiya: 3 -> 1, owner Arijit
+-- G6  Rohan Mondal: 2 -> 1, owner Soumen (Contacted), Subhendu removed
+-- G7  Shovan Sarkar: 3 -> 1, owner Amit (no co-assignee)
+-- G9  Sukumar Mondal -> Soumen;  G13 Rafikul Islam -> Arijit;  G14 Shyamal Mandal -> Soumen
+-- G17 Bapi Ali -> Soumen (Subhendu removed)
+-- G18 Sunil Kumar: Arijit's lead merged into the converted lead; token receipt SG-01129 (Rs 32,500)
+--     linked to customer efe02e27 + project 2cef87a6. Customer now: SG-01129 32,500 + SG-01137 50,000.
+-- G21 Samsad Khan: 2 -> 1, Lost
+-- G24 Mr Hasib -> Arijit;  G25 Utpal Garai: 2 -> 1, Unassigned pool;  G26 Seuli Chatterjee -> Amit (Arijit removed)
+-- Rule used: Subhendu named one owner per lead, so co-assignees added by the merge were removed again.

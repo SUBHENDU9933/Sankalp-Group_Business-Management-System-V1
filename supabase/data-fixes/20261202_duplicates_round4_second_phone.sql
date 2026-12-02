@@ -1,0 +1,7 @@
+-- Applied 2026-12-02, decisions by Subhendu. Matches found via the 2nd phone. Undo: private.lead_merge_log
+-- 1 Sourav Sarkar ×2 -> one Lost lead (both numbers)
+-- 2 Rina Biswas / Rina Bisvas -> "RINA BISWAS", Lost, 2nd phone 9136240947
+-- 3 Sankha Chatterjee / Chattopadhyay -> "SANKHA CHATTERJEE", Lost (booked elsewhere), 2nd phone 9007942518
+-- 4 Preti Bhandari (Souradip's friend, first enquiry; 21 calls + approved estimate) merged into the
+--   converted lead of customer SOURADIP ADHIKARY; customer record unchanged; 2nd phone 9051396694.
+-- Result: 0 duplicate numbers (main or 2nd phone) across 1,276 live leads.

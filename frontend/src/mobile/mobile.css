@@ -1,0 +1,21 @@
+/* Mobile app (/m) styles. Every rule is scoped to .m-app or body.m-body so the
+   desktop web app is never affected, even after this file has loaded. */
+.m-app {
+  font-family: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  color: #0f172a;
+}
+.m-app button, .m-app a { -webkit-tap-highlight-color: transparent; }
+.m-app .no-scrollbar::-webkit-scrollbar { display: none; }
+.m-app .no-scrollbar { scrollbar-width: none; }
+.m-app input, .m-app select, .m-app textarea { font-size: 16px; } /* stops iOS/Android zoom on focus */
+
+/* Keep toasts above the bottom navigation bar. */
+body.m-body [data-sonner-toaster] {
+  --offset: 92px !important;
+  bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+  right: 12px !important;
+  left: 12px !important;
+  width: auto !important;
+}
+body.m-body { background: #F3F6FB; overscroll-behavior-y: none; }

@@ -37,6 +37,8 @@ import AgreementTemplatesPage from "@/pages/AgreementTemplatesPage";
 import PublicSignAgreementPage from "@/pages/PublicSignAgreementPage";
 import AdminNotifyPage from "@/pages/AdminNotifyPage";
 const ReportsPage = lazy(() => import("@/pages/ReportsPage"));
+// Mobile app (/m) — loaded only when someone opens /m, so the desktop app is unaffected.
+const MobileApp = lazy(() => import("@/mobile/MobileApp"));
 
 const ProtectedRoute = () => {
   const { session, loading } = useAuth();
@@ -77,6 +79,7 @@ function App() {
         <Route path="/approve/:token" element={<PublicApprovePage />} />
         <Route path="/approve-app/:token" element={<PublicApprovePage />} />
         <Route path="/sign/:token" element={<PublicSignAgreementPage />} />
+        <Route path="/m/*" element={<Suspense fallback={<div className="min-h-screen bg-[#F3F6FB]" />}><MobileApp /></Suspense>} />
         <Route element={<PublicOnly />}><Route path="/login" element={<LoginPage />} /></Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<PermissionRoute resource="receipts" />}><Route path="/receipts/:id/print" element={<ReceiptPrintPage />} /></Route>

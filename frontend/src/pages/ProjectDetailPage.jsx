@@ -32,6 +32,7 @@ import { formatINR, formatDate, formatDateTime, EXPENSE_CATEGORIES, PROJECT_STAT
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 const inputCls = "rounded-none mt-1.5 border-stone-300 focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-0";
 
@@ -81,13 +82,13 @@ export default function ProjectDetailPage() {
 
   const handleDelete = async () => {
     if (!window.confirm(`Move "${project.project_name}" to Trash? (Restore within 30 days from the Trash page.)`)) return;
-    try { await deleteProject(project.id, user?.id); toast.success("Moved to Trash"); nav("/projects"); }
+    try { const _r = await deleteProject(project.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); if (_r === "trashed") nav("/projects"); }
     catch (e) { toast.error(e.message); }
   };
 
   const handleDeleteExpense = async (e) => {
     if (!window.confirm(`Move this ${EXPENSE_CATEGORIES.find((x) => x.key === e.category)?.label || e.category} expense of ${formatINR(e.amount)} to Trash?`)) return;
-    try { await deleteExpense(e.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteExpense(e.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (err) { toast.error(err.message); }
   };
 

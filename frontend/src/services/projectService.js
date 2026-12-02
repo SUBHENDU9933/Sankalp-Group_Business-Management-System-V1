@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 export const fetchProjects = async () => {
   // Try with members join first (post v8). Fall back to plain query if table doesn't exist yet.
@@ -47,12 +48,8 @@ export const updateProject = async (id, payload) => {
   return data;
 };
 
-export const deleteProject = async (id, userId) => {
-  const { error } = await supabase.from("projects")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+// Admin -> Trash; RE/RM -> delete request. Returns "trashed" | "requested" | "cancelled".
+export const deleteProject = async (id, _userId) => deleteItem("projects", id);
 
 // ---------- PROJECT MEMBERS (multi-user assignment, admin-only writes) ----------
 export const fetchProjectMembers = async (projectId) => {
@@ -112,9 +109,4 @@ export const createExpense = async (payload, userId) => {
   return data;
 };
 
-export const deleteExpense = async (id, userId) => {
-  const { error } = await supabase.from("expenses")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const deleteExpense = async (id, _userId) => deleteItem("expenses", id);

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { pushToAllAdmins } from "@/services/notificationService";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const ACTIONS = Object.freeze({ VIEW: "view", CREATE: "create", EDIT: "edit", DELETE: "delete", SEND: "send" });
 
@@ -74,14 +75,7 @@ export const updateAgreement = async (id, payload) => {
   return data;
 };
 
-export const softDeleteAgreement = async (id, userId) => {
-  await assertPermission(ACTIONS.DELETE);
-  const { error } = await supabase
-    .from("agreements")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const softDeleteAgreement = async (id, _userId) => deleteItem("agreements", id);
 
 export const sendForDigitalSignature = async (id, { expiryDays = 7, snapshot } = {}) => {
   await assertPermission(ACTIONS.SEND);

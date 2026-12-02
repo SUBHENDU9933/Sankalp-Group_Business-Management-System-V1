@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatDateTime } from "@/utils/format";
 import { fetchProjectDocuments, uploadProjectDocument, deleteProjectDocument } from "@/services/projectDocumentService";
+import { deleteMessage } from "@/services/deleteService";
 
 // Only finished/final items belong in "Necessary Documents" — a draft
 // agreement or a still-pending approval isn't a document yet, it's a
@@ -56,7 +57,7 @@ export default function ProjectAgreementsApprovalsPanel({ projectId }) {
 
   const handleDelete = async (doc) => {
     if (!window.confirm(`Remove "${doc.name}"?`)) return;
-    try { await deleteProjectDocument(doc.id, user.id); toast.success("Removed"); load(); }
+    try { const _r = await deleteProjectDocument(doc.id, user.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (err) { toast.error(err.message); }
   };
 

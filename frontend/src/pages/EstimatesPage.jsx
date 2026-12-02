@@ -12,6 +12,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { formatINR, formatDateTime } from "@/utils/format";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 const STATUS_META = {
   draft: { label: "Draft", cls: "bg-stone-100 text-stone-900 border-stone-300" },
@@ -107,7 +108,7 @@ export default function EstimatesPage() {
   const handleDelete = async (e) => {
     if (!can("estimates", "delete")) return;
     if (!window.confirm(`Delete estimate ${e.estimate_no}? This cannot be undone.`)) return;
-    try { await deleteEstimate(e.id, user?.id, Number(e.estimator_version || 1)); toast.success("Moved to Trash"); load(); } catch (err) { toast.error(err.message); }
+    try { const _r = await deleteEstimate(e.id, user?.id, Number(e.estimator_version || 1)); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); } catch (err) { toast.error(err.message); }
   };
   const handleDuplicate = async (e) => {
     if (!can("estimates", "create")) return;

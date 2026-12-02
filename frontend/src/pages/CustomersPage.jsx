@@ -17,6 +17,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { formatDate, formatINR } from "@/utils/format";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 const roleOf = (p) => String(p?.role || "").toLowerCase();
 const isRm = (p) => ["rm", "manager"].includes(roleOf(p));
@@ -73,7 +74,7 @@ export default function CustomersPage() {
 
   const handleRequestDelete = async (c) => {
     if (!window.confirm("Request admin to delete this customer?")) return;
-    try { await requestDeleteCustomer(c.id, user.id); toast.success("Delete request submitted"); load(); } catch (e) { toast.error(e.message); }
+    try { const _r = await requestDeleteCustomer(c.id, user.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); } catch (e) { toast.error(e.message); }
   };
   const handleCancelDelete = async (c) => {
     try { await cancelDeleteCustomer(c.id); toast.success("Cancelled"); load(); } catch (e) { toast.error(e.message); }
@@ -121,7 +122,7 @@ export default function CustomersPage() {
                 <tbody className="grid-divider-y">{filtered.map((c) => {
                   const co = (c.assignees || []).map((a) => a.profile).filter(Boolean).filter((p) => p.id !== c.assigned_to);
                   return <tr key={c.id} className={cn("hover:bg-stone-50 cursor-pointer", c.delete_request && "bg-rose-50/40")} data-testid={`customer-row-${c.id}`} onClick={() => nav(`/customers/${c.id}`)}>
-                    <td className="px-4 py-3 font-medium">{c.name}{c.delete_request && <div className="text-[10px] tracking-widest uppercase text-rose-600 mt-1 font-semibold">Delete pending</div>}</td>
+                    <td className="px-4 py-3 font-medium">{c.name}{c.delete_request && <div className="text-[10px] tracking-widest uppercase text-rose-600 mt-1 font-semibold">Deletion pending — Admin</div>}</td>
                     <td className="px-4 py-3 text-stone-700"><a href={`tel:${c.phone}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 hover:underline"><Phone className="w-3 h-3" />{c.phone}</a></td>
                     <td className="px-4 py-3 text-stone-700">{c.address || "—"}</td><td className="px-4 py-3 text-stone-700 max-w-[280px] truncate">{c.project_details || "—"}</td>
                     <td className="px-4 py-3">{c.linked_lead_id ? <span className="font-mono text-xs">From Lead</span> : <span className="text-stone-400 text-xs">Manual</span>}</td>
@@ -130,7 +131,7 @@ export default function CustomersPage() {
                     <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="rounded-none h-8 w-8" data-testid={`customer-actions-${c.id}`}><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="rounded-none border-stone-300">
                       {can("customers", "edit") && <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => { setEdit(c); setOpen(true); }}><Pencil className="w-4 h-4 mr-2" />Edit</DropdownMenuItem>}
                       {can("receipts", "create") && <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => nav(`/receipts?customer=${c.id}`)}><ReceiptText className="w-4 h-4 mr-2" />New Receipt</DropdownMenuItem>}
-                      {c.delete_request ? <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => handleCancelDelete(c)}><X className="w-4 h-4 mr-2" />Cancel Delete</DropdownMenuItem> : can("customers", "delete") && <DropdownMenuItem className="rounded-none cursor-pointer text-rose-600" onClick={() => handleRequestDelete(c)} data-testid={`customer-delete-${c.id}`}><Trash2 className="w-4 h-4 mr-2" />Request Delete</DropdownMenuItem>}
+                      {c.delete_request ? <DropdownMenuItem className="rounded-none cursor-pointer" onClick={() => handleCancelDelete(c)}><X className="w-4 h-4 mr-2" />Cancel Delete</DropdownMenuItem> : can("customers", "delete") && <DropdownMenuItem className="rounded-none cursor-pointer text-rose-600" onClick={() => handleRequestDelete(c)} data-testid={`customer-delete-${c.id}`}><Trash2 className="w-4 h-4 mr-2" />Delete</DropdownMenuItem>}
                     </DropdownMenuContent></DropdownMenu></td>
                   </tr>;
                 })}</tbody>

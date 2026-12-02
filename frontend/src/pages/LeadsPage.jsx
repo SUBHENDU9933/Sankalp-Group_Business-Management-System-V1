@@ -21,6 +21,7 @@ import LeadImportDialog from "@/components/leads/LeadImportDialog";
 import { exportLeadsCSV, downloadLeadTemplate } from "@/utils/leadCsv";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { deleteMessage, deleteItems, bulkDeleteMessage } from "@/services/deleteService";
 
 export default function LeadsPage() {
   const { user, isAdmin } = useAuth();
@@ -143,8 +144,8 @@ export default function LeadsPage() {
 
   const handleRequestDelete = async (lead) => {
     if (!can("leads", "delete")) { toast.error("You do not have permission to delete leads"); return; }
-    if (!window.confirm("Request admin to delete this lead?")) return;
-    try { await requestDelete(lead.id, user.id); toast.success("Delete request sent for admin approval"); load(); }
+    if (!window.confirm("Delete this lead?")) return;
+    try { const _r = await requestDelete(lead.id, user.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const handleCancelDelete = async (lead) => {
@@ -190,7 +191,10 @@ export default function LeadsPage() {
   };
   const handleBulkDeleteRequest = () => {
     if (!can("leads", "delete")) { toast.error("You do not have permission to delete leads"); return; }
-    runBulk("request delete", { delete_request: true, delete_requested_by: user.id });
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    if (!window.confirm(`Delete ${ids.length} selected lead(s)?`)) return;
+    deleteItems("leads", ids).then((r) => { if (r.cancelled) return; (r.failed.length ? toast.warning : toast.success)(bulkDeleteMessage(r)); clearSelection(); load(); }).catch((e) => toast.error(e.message));
   };
   const handleExportSelected = () => {
     if (!can("leads", "view")) return;

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { pushToAllAdmins } from "@/services/notificationService";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const CUSTOMER_SELECT = `*, creator:profiles!customers_created_by_fkey(id,full_name,email,role), assigned_profile:profiles!customers_assigned_to_fkey(id,full_name,email,role), assignees:customer_assignees(user_id,assigned_by,added_at,profile:profiles!customer_assignees_user_id_fkey(id,full_name,email,role))`;
 
@@ -59,29 +59,11 @@ export const removeCustomerAssignee = async (customerId, userId) => {
   if (error) throw error;
 };
 
-export const requestDeleteCustomer = async (id, _userId) => {
-  const { error } = await supabase.rpc("request_delete_customer", { p_id: id });
-  if (error) throw error;
-  const { data: cust } = await supabase.from("customers").select("name").eq("id", id).maybeSingle();
-  await pushToAllAdmins({
-    type: "delete_request",
-    title: `Customer delete request: ${cust?.name || ""}`,
-    body: "Awaiting your approval in /approvals",
-    link: "/approvals",
-  });
-};
+export const requestDeleteCustomer = async (id, _userId) => deleteItem("customers", id);
 
-export const cancelDeleteCustomer = async (id) => {
-  const { error } = await supabase.rpc("cancel_delete_customer", { p_id: id });
-  if (error) throw error;
-};
+export const cancelDeleteCustomer = async (id) => cancelDeleteRequestFor("customers", id);
 
-export const adminDeleteCustomer = async (id, userId) => {
-  const { error } = await supabase.from("customers")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const adminDeleteCustomer = async (id, _userId) => deleteItem("customers", id);
 
 export const fetchCustomerById = async (id) => {
   const { data, error } = await supabase

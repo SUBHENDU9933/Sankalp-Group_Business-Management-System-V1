@@ -29,6 +29,7 @@ import { formatINR, formatDate, PAYMENT_MODES } from "@/utils/format";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 export default function ReceiptsPage() {
   const { user, isAdmin } = useAuth();
@@ -74,7 +75,7 @@ export default function ReceiptsPage() {
 
   const handleRequestDelete = async (r) => {
     if (!window.confirm(`Request admin to delete receipt ${r.receipt_no}?`)) return;
-    try { await requestDeleteReceipt(r.id); toast.success("Delete request sent for admin approval"); load(); }
+    try { const _r = await requestDeleteReceipt(r.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const handleCancelDelete = async (r) => {
@@ -102,7 +103,7 @@ export default function ReceiptsPage() {
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search receipt no, customer…" className="border-0 shadow-none focus-visible:ring-0 px-0 rounded-none h-8 max-w-md" data-testid="receipts-search" />
           <div className="flex-1" />
           {pendingDeletes > 0 && (
-            <Link to="/approvals" data-testid="receipts-pending-chip">
+            <Link to="/trash?view=requests&type=receipts" data-testid="receipts-pending-chip">
               <Chip className="bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer">
                 {pendingDeletes} delete request{pendingDeletes > 1 ? "s" : ""} pending
               </Chip>
@@ -146,7 +147,7 @@ export default function ReceiptsPage() {
                         {r.receipt_no}
                         {r.delete_request && (
                           <div className="text-[10px] tracking-widest uppercase text-rose-600 mt-1 font-semibold" data-testid={`receipt-pending-${r.id}`}>
-                            Delete pending
+                            Deletion pending — Admin
                           </div>
                         )}
                       </td>
@@ -182,13 +183,13 @@ export default function ReceiptsPage() {
                                 </DropdownMenuItem>
                               ) : (
                                 <DropdownMenuItem className="rounded-none cursor-pointer text-rose-600" onClick={() => handleRequestDelete(r)} data-testid={`receipt-request-delete-${r.id}`}>
-                                  <Trash2 className="w-4 h-4 mr-2" />Request Delete
+                                  <Trash2 className="w-4 h-4 mr-2" />Delete
                                 </DropdownMenuItem>
                               )}
                               {isAdmin && r.delete_request && (
                                 <DropdownMenuItem asChild className="rounded-none cursor-pointer text-rose-700">
-                                  <Link to="/approvals" data-testid={`receipt-goto-approvals-${r.id}`}>
-                                    <Trash2 className="w-4 h-4 mr-2" />Approve in /approvals
+                                  <Link to="/trash?view=requests&type=receipts" data-testid={`receipt-goto-approvals-${r.id}`}>
+                                    <Trash2 className="w-4 h-4 mr-2" />Review in Trash
                                   </Link>
                                 </DropdownMenuItem>
                               )}

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const V2_SELECT = "*, creator:profiles!estimates_v2_created_by_fkey(id,full_name,email), lead:leads!estimates_v2_lead_id_fkey(id,name,assigned_to,assigned_profile:profiles!leads_assigned_to_fkey(id,full_name,email,role))";
 
@@ -76,13 +77,8 @@ export const updateEstimateStatus = async (id, status, version = 1) => {
   }
 };
 
-export const deleteEstimate = async (id, userId, version = 1) => {
-  const table = Number(version) === 2 ? "estimates_v2" : "estimates";
-  const { error } = await supabase.from(table)
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId, updated_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const deleteEstimate = async (id, _userId, version = 1) =>
+  deleteItem(Number(version) === 2 ? "estimates_v2" : "estimates", id);
 
 export const duplicateEstimate = async (estimate, userId) => {
   const { data: newNo, error: noErr } = await supabase.rpc("next_estimate_no");

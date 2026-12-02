@@ -5,6 +5,7 @@
 //    The folder is MOVED (same folder id), so every file and link inside keeps working.
 //  * New action "move_lead_to_customer" { lead_id, customer_id } — idempotent.
 //  * Leads that are not customers behave exactly as before ("SANKALP BMS / LEADS / <name - phone>").
+//  * New action "purge_lead" { lead_id } (Admin, lead already in Trash) — 2026-12-03.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -685,6 +686,63 @@ Deno.serve(async (req: Request) => {
       if (error) throw new Error("Drive file was removed, but BMS record could not be marked deleted: " + error.message);
 
       return json({ success: true });
+    }
+
+    if (action === "purge_lead") {
+      // Admin only. Permanently deletes a lead that is already in Trash, and sends its Drive folder
+      // to Drive's own trash (recoverable there for 30 days). If the DB delete fails, the folder is
+      // taken back out of Drive trash, so nothing is half-deleted.
+      if (!leadId) return json({ error: "Lead reference is required" }, 400);
+      const { data: profile, error: profileError } = await db
+        .from("profiles").select("role,is_active").eq("id", authUser.user.id).maybeSingle();
+      if (profileError) throw new Error(profileError.message);
+      if (!profile || String(profile.role || "").toLowerCase() !== "admin" || profile.is_active === false) {
+        return json({ error: "Admin access required" }, 403);
+      }
+
+      const { data: lead, error: leadError } = await db
+        .from("leads").select("id,drive_folder_id,deleted_at").eq("id", leadId).maybeSingle();
+      if (leadError) throw new Error(leadError.message);
+      if (!lead) return json({ success: true, deleted: 0 });
+      if (!lead.deleted_at) return json({ error: "Move the lead to Trash first" }, 400);
+
+      // A converted lead's folder now belongs to the customer — never touch it.
+      const { data: cust } = await db.from("customers").select("id").eq("linked_lead_id", leadId).limit(1).maybeSingle();
+      let folderTrashed = false;
+      let driveWarning = "";
+      let accessToken = "";
+      if (lead.drive_folder_id && !cust) {
+        try {
+          const connection = await getConnection(db);
+          accessToken = await decrypt(connection.access_token_encrypted);
+          const r = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(lead.drive_folder_id), {
+            method: "PATCH",
+            headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ trashed: true }),
+          });
+          if (r.ok) folderTrashed = true;
+          else if (r.status !== 404) driveWarning = "Drive folder could not be trashed";
+        } catch (e) {
+          driveWarning = e instanceof Error ? e.message : "Drive folder could not be trashed";
+        }
+      }
+
+      const { data: liveFiles } = await db.from("bms_files").update({ deleted_at: new Date().toISOString() })
+        .eq("lead_id", leadId).eq("scope_type", "lead").is("deleted_at", null).select("id");
+      const { error: delError } = await db.from("leads").delete().eq("id", leadId);
+      if (delError) {
+        const ids = (liveFiles || []).map((f: any) => f.id);
+        if (ids.length) await db.from("bms_files").update({ deleted_at: null }).in("id", ids);
+        if (folderTrashed) {
+          await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(lead.drive_folder_id), {
+            method: "PATCH",
+            headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ trashed: false }),
+          }).catch(() => {});
+        }
+        return json({ error: delError.message, code: delError.code }, 409);
+      }
+      return json({ success: true, deleted: 1, folder_trashed: folderTrashed, drive_warning: driveWarning || undefined });
     }
 
     return json({ error: "Unsupported action" }, 400);

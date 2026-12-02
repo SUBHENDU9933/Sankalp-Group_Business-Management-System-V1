@@ -24,6 +24,7 @@ import VendorFormDialog from "@/components/vendors/VendorFormDialog";
 import VendorPaymentDialog from "@/components/vendors/VendorPaymentDialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 export default function VendorsPage() {
   const { isAdmin, user } = useAuth();
@@ -215,12 +216,12 @@ export default function VendorsPage() {
 
   const handleDelete = async (vendor) => {
     if (!window.confirm(`Permanently delete "${vendor.name}"? This will also delete all their payment history.`)) return;
-    try { await deleteVendor(vendor.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteVendor(vendor.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const handleDeletePayment = async (p) => {
     if (!window.confirm(`Delete this payment of ${formatINR(p.amount)}?`)) return;
-    try { await deleteVendorPayment(p.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteVendorPayment(p.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
 

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const VENDOR_FIELDS =
   "id,name,type,phone,email,address,gst_no,pan_no,aadhar_no,upi_id,account_holder,account_no,ifsc,bank_name,photo_url,id_card_url,visiting_card_url,notes,is_active,created_at,updated_at,created_by";
@@ -104,11 +105,7 @@ export const updateVendor = async (id, payload) => {
   return signVendorDocuments(data);
 };
 
-export const deleteVendor = async (id, userId) => {
-  await assertPermission("vendors", ACTIONS.DELETE);
-  const { error } = await supabase.from("vendors").update({ deleted_at: new Date().toISOString(), deleted_by: userId }).eq("id", id);
-  if (error) throw error;
-};
+export const deleteVendor = async (id, _userId) => deleteItem("vendors", id);
 
 export const uploadVendorDoc = async (vendorId, kind, file) => {
   await assertPermission("vendors", ACTIONS.EDIT);
@@ -150,11 +147,7 @@ export const createVendorPayment = async (payload, userId) => {
   return data;
 };
 
-export const deleteVendorPayment = async (id, userId) => {
-  await assertPermission("vendor_payments", ACTIONS.DELETE);
-  const { error } = await supabase.from("vendor_payments").update({ deleted_at: new Date().toISOString(), deleted_by: userId }).eq("id", id);
-  if (error) throw error;
-};
+export const deleteVendorPayment = async (id, _userId) => deleteItem("vendor_payments", id);
 
 export const fetchVendorBills = async (vendorId) => {
   let q = supabase.from("vendor_bills").select("*, project:projects(id,project_name)").is("deleted_at", null).order("bill_date", { ascending: false });
@@ -177,8 +170,4 @@ export const createVendorBill = async (payload, userId) => {
   return data;
 };
 
-export const deleteVendorBill = async (id, userId) => {
-  await assertPermission("vendor_bills", ACTIONS.DELETE);
-  const { error } = await supabase.from("vendor_bills").update({ deleted_at: new Date().toISOString(), deleted_by: userId }).eq("id", id);
-  if (error) throw error;
-};
+export const deleteVendorBill = async (id, _userId) => deleteItem("vendor_bills", id);

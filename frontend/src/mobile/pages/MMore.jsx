@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone } from "lucide-react";
+import { Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone, UserCheck, Hammer, ReceiptText, Calculator, FileCheck2 } from "lucide-react";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, Avatar } from "@/mobile/ui";
 
@@ -24,6 +25,14 @@ const Row = ({ icon: Icon, tone, label, sub, onClick, danger }) => (
 export default function MMore() {
   const { profile, role, isAdmin, signOut } = useAuth();
   const nav = useNavigate();
+  const { can } = usePermissions();
+  const modules = [
+    ["customers", "Customers", UserCheck, "bg-emerald-50 text-emerald-600", "/m/customers"],
+    ["projects", "Projects", Hammer, "bg-violet-50 text-violet-600", "/m/projects"],
+    ["receipts", "Receipts", ReceiptText, "bg-blue-50 text-[#0F5BD7]", "/m/receipts"],
+    ["estimates", "Estimates", Calculator, "bg-orange-50 text-orange-500", "/m/estimates"],
+    ["digital_approvals", "Approvals", FileCheck2, "bg-teal-50 text-teal-600", "/m/approvals"],
+  ].filter(([r]) => can(r, "view"));
   const [canInstall, setCanInstall] = useState(Boolean(window.__mInstallPrompt));
 
   useEffect(() => {
@@ -66,6 +75,20 @@ export default function MMore() {
             {profile?.phone && <div className="text-[12px] text-slate-500 truncate flex items-center gap-1"><Phone className="w-3 h-3" />{profile.phone}</div>}
           </div>
         </Card>
+
+        {modules.length > 0 && (
+          <Card className="p-4">
+            <div className="text-[12px] font-bold uppercase tracking-wide text-slate-400 mb-3">Modules</div>
+            <div className="grid grid-cols-3 gap-3">
+              {modules.map(([k, l, Icon, tone, to]) => (
+                <button key={k} onClick={() => nav(to)} className="flex flex-col items-center gap-1.5 py-1 active:scale-95 transition-transform">
+                  <span className={`w-14 h-14 rounded-2xl grid place-items-center ${tone}`}><Icon className="w-6 h-6" /></span>
+                  <span className="text-[13px] font-medium text-slate-700">{l}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {isAdmin && (
           <Card className="overflow-hidden">

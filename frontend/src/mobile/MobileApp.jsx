@@ -13,6 +13,12 @@ import MSchedule from "@/mobile/pages/MSchedule";
 import MAlerts from "@/mobile/pages/MAlerts";
 import MMore from "@/mobile/pages/MMore";
 import MDailyActivity from "@/mobile/pages/MDailyActivity";
+import { MCustomers, MCustomerDetail } from "@/mobile/pages/MCustomers";
+import { MProjects, MProjectDetail } from "@/mobile/pages/MProjects";
+import { MReceipts, MReceiptForm } from "@/mobile/pages/MReceipts";
+import MEstimates from "@/mobile/pages/MEstimates";
+import MApprovals from "@/mobile/pages/MApprovals";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Spinner } from "@/mobile/ui";
 import "@/mobile/mobile.css";
 
@@ -74,6 +80,15 @@ const RequireAuth = () => {
   return <MobileAlertsHost><div className="m-app"><Outlet /></div></MobileAlertsHost>;
 };
 
+// Same view permissions as the web app's menu.
+const Can = ({ resource, action = "view", children }) => {
+  const { profile } = useAuth();
+  const { can } = usePermissions();
+  if (!profile) return <Loading />;
+  if (!can(resource, action)) return <Navigate to="/m/" replace />;
+  return children;
+};
+
 const AdminOnly = ({ children }) => {
   const { profile, isAdmin } = useAuth();
   if (!profile) return <Loading />;
@@ -98,6 +113,14 @@ export default function MobileApp() {
         <Route path="leads/new" element={<MLeadForm />} />
         <Route path="leads/:id" element={<MLeadDetail />} />
         <Route path="leads/:id/edit" element={<MLeadForm />} />
+        <Route path="customers" element={<Can resource="customers"><MCustomers /></Can>} />
+        <Route path="customers/:id" element={<Can resource="customers"><MCustomerDetail /></Can>} />
+        <Route path="projects" element={<Can resource="projects"><MProjects /></Can>} />
+        <Route path="projects/:id" element={<Can resource="projects"><MProjectDetail /></Can>} />
+        <Route path="receipts" element={<Can resource="receipts"><MReceipts /></Can>} />
+        <Route path="receipts/new" element={<Can resource="receipts" action="create"><MReceiptForm /></Can>} />
+        <Route path="estimates" element={<Can resource="estimates"><MEstimates /></Can>} />
+        <Route path="approvals" element={<Can resource="digital_approvals"><MApprovals /></Can>} />
         <Route path="daily-activity" element={<AdminOnly><MDailyActivity /></AdminOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/m/" replace />} />

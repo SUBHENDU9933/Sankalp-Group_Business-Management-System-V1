@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Phone, MessageCircle, Pencil, MapPin, IndianRupee, Home, User, CalendarClock, StickyNote, History, PhoneCall,
-  PhoneOff, CheckCircle2, XCircle, Camera, FileText, Image as ImageIcon, Upload, Inbox, RotateCcw, BadgeCheck, CalendarDays, Layers,
+  PhoneOff, CheckCircle2, XCircle, ReceiptText, Camera, FileText, Image as ImageIcon, Upload, Inbox, RotateCcw, BadgeCheck, CalendarDays, Layers,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -316,8 +316,9 @@ export default function MLeadDetail() {
             ["stage", "Change stage", Layers, "bg-violet-50 text-violet-600"],
             ["note", "Add note", StickyNote, "bg-amber-50 text-amber-600"],
             ["lost", "Mark as lost", XCircle, "bg-rose-50 text-rose-600"],
+            ...(can("receipts", "create") ? [["receipt", "New receipt", ReceiptText, "bg-sky-50 text-sky-600"]] : []),
           ].map(([k, label, Icon, tone]) => (
-            <button key={k} onClick={() => openSheet(k)} className="rounded-2xl border border-slate-100 p-4 text-left active:bg-slate-50">
+            <button key={k} onClick={() => (k === "receipt" ? nav(`/m/receipts/new?lead=${lead.id}`) : openSheet(k))} className="rounded-2xl border border-slate-100 p-4 text-left active:bg-slate-50">
               <span className={cn("w-10 h-10 rounded-xl grid place-items-center", tone)}><Icon className="w-5 h-5" /></span>
               <div className="text-[14px] font-semibold text-slate-800 mt-2">{label}</div>
             </button>

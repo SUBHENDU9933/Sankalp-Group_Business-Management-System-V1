@@ -199,3 +199,31 @@ export const Tabs = ({ value, onChange, items }) => (
     ))}
   </div>
 );
+
+// Search box used on list screens.
+export const SearchInput = ({ value, onChange, placeholder = "Search…" }) => (
+  <div className="relative">
+    <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="search"
+      className="w-full h-11 pl-10 pr-3 rounded-xl bg-slate-100 outline-none focus:bg-white focus:ring-2 focus:ring-[#0F5BD7]/20 text-[15px]" />
+  </div>
+);
+
+export const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+export const matches = (term, ...fields) => !term || fields.filter(Boolean).join(" ").toLowerCase().includes(term.toLowerCase());
+
+// Small stat tile (value + label) for detail pages.
+export const Stat = ({ label, value, tone = "text-slate-900" }) => (
+  <div className="rounded-xl bg-slate-50 px-3 py-2.5 min-w-0">
+    <div className="text-[11px] text-slate-500">{label}</div>
+    <div className={`text-[15px] font-bold truncate ${tone}`}>{value}</div>
+  </div>
+);
+
+// Short Indian format for small tiles: ₹12.5 L, ₹1.2 Cr.
+export const moneyShort = (n) => {
+  const v = Number(n || 0);
+  if (Math.abs(v) >= 1e7) return `₹${(v / 1e7).toFixed(v % 1e7 ? 2 : 0)} Cr`;
+  if (Math.abs(v) >= 1e5) return `₹${(v / 1e5).toFixed(v % 1e5 ? 2 : 0).replace(/\.?0+$/, "")} L`;
+  return money(v);
+};

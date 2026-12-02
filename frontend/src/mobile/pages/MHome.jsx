@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, CalendarDays, Users, AlarmClock, AlertTriangle, Inbox, UserPlus, ChevronRight, Phone, MapPin, Zap, RefreshCw } from "lucide-react";
+import { Bell, CalendarDays, Users, AlarmClock, AlertTriangle, Inbox, UserPlus, ChevronRight, Phone, MapPin, Zap, RefreshCw, ReceiptText, UserCheck, Hammer, Calculator } from "lucide-react";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchLeadSegment } from "@/services/leadSegmentService";
 import { fetchSchedules } from "@/services/scheduleService";
@@ -17,6 +18,7 @@ export const MEETING_TONE = { site_visit: "bg-orange-50 text-orange-600", custom
 export default function MHome() {
   const { profile, role } = useAuth();
   const { unread } = useMobileAlerts();
+  const { can } = usePermissions();
   const nav = useNavigate();
   const [stats, setStats] = useState(null);
   const [meetings, setMeetings] = useState(null);
@@ -128,13 +130,17 @@ export default function MHome() {
         {/* Quick actions */}
         <div>
           <SectionTitle icon={Zap}>Quick Actions</SectionTitle>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4">
             {[
               { label: "New Lead", icon: UserPlus, tone: "bg-blue-50 text-[#0F5BD7]", to: "/m/leads/new" },
+              { label: "New Receipt", icon: ReceiptText, tone: "bg-rose-50 text-rose-500", to: "/m/receipts/new", need: ["receipts", "create"] },
               { label: "Follow-ups", icon: AlarmClock, tone: "bg-emerald-50 text-emerald-600", to: "/m/leads?f=today" },
-              { label: "Unassigned", icon: Inbox, tone: "bg-orange-50 text-orange-500", to: "/m/leads?seg=unassigned" },
               { label: "Schedule", icon: CalendarDays, tone: "bg-violet-50 text-violet-600", to: "/m/schedule" },
-            ].map((a) => (
+              { label: "Customers", icon: UserCheck, tone: "bg-teal-50 text-teal-600", to: "/m/customers", need: ["customers", "view"] },
+              { label: "Projects", icon: Hammer, tone: "bg-purple-50 text-purple-600", to: "/m/projects", need: ["projects", "view"] },
+              { label: "Estimates", icon: Calculator, tone: "bg-orange-50 text-orange-500", to: "/m/estimates", need: ["estimates", "view"] },
+              { label: "Unassigned", icon: Inbox, tone: "bg-sky-50 text-sky-600", to: "/m/leads?seg=unassigned" },
+            ].filter((a) => !a.need || can(a.need[0], a.need[1])).map((a) => (
               <Link key={a.label} to={a.to} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
                 <span className={`w-14 h-14 rounded-2xl grid place-items-center ${a.tone}`}><a.icon className="w-6 h-6" /></span>
                 <span className="text-[12px] text-slate-700 font-medium text-center leading-tight">{a.label}</span>

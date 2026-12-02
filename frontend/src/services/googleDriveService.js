@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 // Google Drive storage Edge Function. v2 = live v25 + customer folders (CUSTOMERS/<name>) and an
-// access check before upload. Switch back to "google-drive-storage" once v2 is promoted to that name.
+// access check before upload. Live since 2026-12-03; the old "google-drive-storage" (v25) is kept as a fallback.
 export const DRIVE_FN = "google-drive-storage-v2";
 
 const invokeStorage = async (body) => {

@@ -5,3 +5,6 @@
 -- 10 Akhil Kishan (lost) | 11 Shreya -> Amit | 16 Pranab Som (lost) | 19 Akash -> Amit | 20 Afshana Khatun (pool)
 -- 23 NO NAME 9093510654 -> Amit | 27 Sibaji Ghosh -> Arijit | 29 Musaraf Hossain -> Amit (renamed) | 33 Kokhon Shaoo (lost)
 -- Left as is: 22 Sibsagar Choubay / Balaji Sarkar (different people on one number).
+-- Later the same day: 22 Sibsagar Choubay merged into Balaji Sarkar (e0061638) — same phone, same day, same
+-- Odisha office+bedroom enquiry. Subhendu's rule: the phone number is the customer's unique identity.
+-- Result: 0 duplicate phone groups left.

@@ -32,10 +32,10 @@ const numToWords = (num) => {
 };
 
 // One labelled line of the main box: icon, bold label, value on an underline.
-const Field = ({ icon: I, label, children, bold, stacked }) => (
+const Field = ({ icon: I, label, children, bold, stacked, noLine }) => (
   <div className={`flex ${stacked ? "items-start" : "items-center"} gap-2 py-1`}>
     <I className="w-[18px] h-[18px] shrink-0" style={{ color: ORANGE }} />
-    <div className={`flex-1 border-b border-slate-300 pb-1 ${stacked ? "" : "flex items-baseline gap-1.5 flex-wrap"}`}>
+    <div className={`flex-1 ${noLine ? "" : "border-b border-slate-300"} pb-1 ${stacked ? "" : "flex items-baseline gap-1.5 flex-wrap"}`}>
       <span className="font-bold whitespace-nowrap">{label}</span>
       {stacked ? <div>{children}</div> : <span className={bold ? "font-bold uppercase" : ""}>{children}</span>}
     </div>
@@ -146,7 +146,7 @@ export default function ReceiptPrintPage() {
               <Field icon={MapPin} label="Address:">{receipt.customer?.address || receipt.lead?.location || ""}</Field>
               <Field icon={BookOpen} label="Amount in Words:" stacked>{numToWords(Number(receipt.amount))}</Field>
             </div>
-            <Field icon={Layers} label="Project / Work / Job Details:">{receipt.project?.project_name || receipt.customer?.project_details || ""}</Field>
+            <Field icon={Layers} label="Project / Work / Job Details:" noLine>{receipt.project?.project_name || receipt.customer?.project_details || ""}</Field>
 
             <div className="border-t border-slate-300 mt-2 pt-2.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-2 items-center">
               <Wallet className="w-[18px] h-[18px]" style={{ color: ORANGE }} />

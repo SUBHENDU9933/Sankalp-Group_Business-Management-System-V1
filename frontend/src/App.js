@@ -27,6 +27,7 @@ import AdminCalendarSettingsPage from "@/pages/AdminCalendarSettingsPage";
 import VendorDetailPage from "@/pages/VendorDetailPage";
 import TrashPage from "@/pages/TrashPage";
 import AuditLogPage from "@/pages/AuditLogPage";
+import DailyActivityPage from "@/pages/DailyActivityPage";
 import DigitalApprovalsPage from "@/pages/DigitalApprovalsPage";
 import PublicApprovePage from "@/pages/PublicApprovePage";
 import AgreementPrintPage from "@/pages/AgreementPrintPage";
@@ -101,6 +102,7 @@ function App() {
             <Route path="/team" element={<AdminOnly><TeamPage /></AdminOnly>} />
             <Route path="/approvals" element={<Navigate to="/trash?view=requests" replace />} />
             <Route path="/agreement-templates" element={<AdminOnly><AgreementTemplatesPage /></AdminOnly>} />
+            <Route path="/daily-activity" element={<AdminOnly><DailyActivityPage /></AdminOnly>} />
             <Route path="/audit-log" element={<AdminOnly><AuditLogPage /></AdminOnly>} />
             <Route path="/admin-notify" element={<SuperAdminOnly><AdminNotifyPage /></SuperAdminOnly>} />
             <Route path="/admin/calendar-settings" element={<AdminOnly><AdminCalendarSettingsPage /></AdminOnly>} />

@@ -1,0 +1,7 @@
+-- Applied 2026-12-02, decisions by Subhendu ("rest as you suggested" + overrides). Undo: private.lead_merge_log,
+-- private.backup_20261202_dup_round3_assignees. One owner per lead (merge-added co-assignees removed).
+-- 30 Surajit Chakraborty -> Amit | 31 Partha Nath -> Arijit | 32 Susmita Chatterjee (lost copy merged) -> Arijit
+-- 34 Dibyendu Mondal -> Soumen | 1 Jamir (lost) | 2 Korunamoyee Ghosh -> Amit (3 -> 1, renamed) | 4 Kishore Majumder (lost)
+-- 10 Akhil Kishan (lost) | 11 Shreya -> Amit | 16 Pranab Som (lost) | 19 Akash -> Amit | 20 Afshana Khatun (pool)
+-- 23 NO NAME 9093510654 -> Amit | 27 Sibaji Ghosh -> Arijit | 29 Musaraf Hossain -> Amit (renamed) | 33 Kokhon Shaoo (lost)
+-- Left as is: 22 Sibsagar Choubay / Balaji Sarkar (different people on one number).

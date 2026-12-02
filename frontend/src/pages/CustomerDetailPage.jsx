@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ArrowLeft, Phone, MapPin, Lock, ReceiptText, Hammer, FileSignature, CalendarDays, History, Calculator } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, Lock, ReceiptText, Hammer, FileSignature, CalendarDays, History, Calculator, Pencil } from "lucide-react";
+import CustomerFormDialog from "@/components/customers/CustomerFormDialog";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { fetchCustomerDetail, fetchCustomerMoney, fetchCustomerRelated } from "@/services/customerService";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -22,6 +24,9 @@ export default function CustomerDetailPage() {
   const [money, setMoney] = useState(null);
   const [related, setRelated] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
     let alive = true;
@@ -39,7 +44,7 @@ export default function CustomerDetailPage() {
       finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };
-  }, [id]);
+  }, [id, reloadKey]);
 
   if (loading) return <PageBody><div className="bg-white border border-stone-200 p-12 text-center text-sm text-stone-500">Loading customer…</div></PageBody>;
   if (!customer) return <PageBody><div className="bg-white border border-stone-200 p-12 text-center"><div className="font-display text-xl font-bold">Customer not found</div><p className="text-sm text-stone-500 mt-2">It may have been removed, or you do not have access.</p><Button className="mt-4 rounded-none" variant="outline" onClick={() => nav("/customers")}><ArrowLeft className="w-4 h-4 mr-1" />Back to Customers</Button></div></PageBody>;
@@ -52,16 +57,18 @@ export default function CustomerDetailPage() {
       <PageHeader subtitle="Customer" title={customer.name} actions={(
         <div className="flex items-center gap-2">
           <Button variant="outline" className="rounded-none" onClick={() => nav("/customers")}><ArrowLeft className="w-4 h-4 mr-1" />Customers</Button>
+          {can("customers", "edit") && <Button variant="outline" className="rounded-none" onClick={() => setEditOpen(true)} data-testid="customer-edit"><Pencil className="w-4 h-4 mr-1" />{isAdmin ? "Edit / Team" : "Edit"}</Button>}
           {can("receipts", "create") && <Button className="rounded-none bg-orange-500 hover:bg-orange-600 text-white" onClick={() => nav(`/receipts?customer=${customer.id}`)}><ReceiptText className="w-4 h-4 mr-1" />New Receipt</Button>}
         </div>
       )} />
+      <CustomerFormDialog open={editOpen} onOpenChange={setEditOpen} customer={customer} onSaved={() => setReloadKey((k) => k + 1)} />
       <PageBody>
         <div className="grid gap-3 md:grid-cols-[2fr_3fr]">
           <div className="bg-white border border-stone-200 p-4 space-y-2 text-sm">
             <div className="flex items-center gap-2"><Phone className="w-4 h-4 text-stone-400" /><a href={`tel:${customer.phone}`} className="hover:underline">{customer.phone}</a></div>
             {customer.address && <div className="flex items-start gap-2"><MapPin className="w-4 h-4 text-stone-400 mt-0.5" /><span>{customer.address}</span></div>}
             {customer.project_details && <div className="text-stone-600">{customer.project_details}</div>}
-            <div className="pt-2 border-t border-stone-100 text-xs text-stone-500">Owner: <b className="text-stone-800">{customer.assigned_profile?.full_name || customer.assigned_profile?.email || "Unassigned"}</b>{co.length > 0 && <> · Co-assigned: {co.map((p) => p.full_name || p.email).join(", ")}</>}</div>
+            <div className="pt-2 border-t border-stone-100 text-xs text-stone-500">Owner: <b className="text-stone-800">{customer.assigned_profile?.full_name || customer.assigned_profile?.email || "No owner — Admin only"}</b>{co.length > 0 && <> · Co-assigned: {co.map((p) => p.full_name || p.email).join(", ")}</>}</div>
             <div className="text-xs text-stone-500">Customer since {formatDate(customer.created_at)}{customer.linked_lead_id ? " · converted from a lead" : ""}</div>
           </div>
           {money?.allowed ? (

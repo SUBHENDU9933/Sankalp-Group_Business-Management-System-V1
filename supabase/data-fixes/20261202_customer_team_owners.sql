@@ -1,0 +1,5 @@
+-- Applied 2026-12-02 (Subhendu). Backup: private.backup_20261202_customer_team (owner + co-assignees of every customer)
+-- Sunil Kumar -> owner Arijit Roy, no co-assignees
+-- TUSHAR SANTRA -> owner Arijit Roy, no co-assignees
+-- Yasmin Ahasan -> owner SOUMEN BISWAS, no co-assignees
+-- Sabyasachi Sarkar, Sushmita Roy stay with Admin (Subhendu Biswas).

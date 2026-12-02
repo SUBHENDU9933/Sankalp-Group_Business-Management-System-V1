@@ -433,7 +433,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
         </DialogContent>
       </Dialog>
 
-      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id) nav(`/customers/${r.customer_id}`); }} />
+      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id && r?.can_open_customer !== false) nav(`/customers/${r.customer_id}`); else if (r?.customer_id) toast.info("Customer created for the lead's owner. Ask Admin if you need to be added as co-assignee."); }} />
       <LeadFormDialog open={formOpen} onOpenChange={setFormOpen} lead={editLead} onSaved={load} />
       <LeadDetailsSheet open={detailsOpen} onOpenChange={setDetailsOpen} lead={activeLead} onEdit={openEdit} onConvert={handleConvert} profiles={profiles} onCallOutcome={() => load()} onAssigneesChanged={load} />
     </div>

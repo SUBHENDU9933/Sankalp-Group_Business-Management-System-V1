@@ -21,6 +21,7 @@ import { formatINR, formatDate, PROJECT_STATUSES } from "@/utils/format";
 import ProjectFormDialog from "@/components/projects/ProjectFormDialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 const statusColor = (s) => ({
   planning: "bg-stone-100 text-stone-900 border-stone-300",
@@ -64,7 +65,7 @@ export default function ProjectsPage() {
       return;
     }
     if (!window.confirm(`Permanently delete "${project.project_name}"? This will also delete all related expenses. This cannot be undone.`)) return;
-    try { await deleteProject(project.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteProject(project.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
 

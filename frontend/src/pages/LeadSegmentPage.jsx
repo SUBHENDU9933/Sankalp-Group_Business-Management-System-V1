@@ -22,6 +22,7 @@ import LeadPipelineView from "@/components/leads/LeadPipelineView";
 import LeadDetailsSheet from "@/components/leads/LeadDetailsSheet";
 import LeadFormDialog from "@/components/leads/LeadFormDialog";
 import ConvertLeadWizard from "@/components/leads/ConvertLeadWizard";
+import { deleteMessage, deleteItems, bulkDeleteMessage } from "@/services/deleteService";
 
 export default function LeadSegmentPage({ segment = "active" }) {
   const isLost = segment === "lost";
@@ -127,7 +128,7 @@ export default function LeadSegmentPage({ segment = "active" }) {
   };
   const handleRequestDelete = async (lead) => {
     if (!can("leads", "delete")) return toast.error("You do not have permission to delete leads");
-    try { await requestDelete(lead.id, user.id); toast.success("Delete request sent"); load(); }
+    try { const _r = await requestDelete(lead.id, user.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const handleCancelDelete = async (lead) => {
@@ -170,7 +171,10 @@ export default function LeadSegmentPage({ segment = "active" }) {
   };
   const handleBulkDeleteRequest = () => {
     if (!can("leads", "delete")) { toast.error("You do not have permission to delete leads"); return; }
-    runBulk("request delete", { delete_request: true, delete_requested_by: user.id });
+    const ids = Array.from(selected);
+    if (!ids.length) return;
+    if (!window.confirm(`Delete ${ids.length} selected lead(s)?`)) return;
+    deleteItems("leads", ids).then((r) => { if (r.cancelled) return; (r.failed.length ? toast.warning : toast.success)(bulkDeleteMessage(r)); clearSelection(); load(); }).catch((e) => toast.error(e.message));
   };
   const handleExportSelected = () => {
     if (!can("leads", "view")) return;

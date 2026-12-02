@@ -1,6 +1,6 @@
 import { DRIVE_FN } from "@/services/googleDriveService";
 import { supabase } from "@/lib/supabase";
-import { pushToAllAdmins } from "@/services/notificationService";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const attachLeadAssignees = async (leads) => {
   const rows = leads || [];
@@ -199,43 +199,13 @@ export const updateLeadStatus = async (id, status, _userId) => {
   return updateLead(id, { status });
 };
 
-export const requestDelete = async (id, _userId) => {
-  const { error } = await supabase.rpc("request_delete_lead", { p_id: id });
-  if (error) throw error;
-  const { data: lead } = await supabase.from("leads").select("name").eq("id", id).maybeSingle();
-  await pushToAllAdmins({
-    type: "delete_request",
-    title: `Lead delete request: ${lead?.name || ""}`,
-    body: "Awaiting your approval in /approvals",
-    link: "/approvals",
-  });
-};
+// Admin -> Trash; RE/RM -> delete request (shown as "Deletion pending"). The Drive folder is
+// left alone here; it goes to Drive's trash only when Admin purges the lead from Trash.
+export const requestDelete = async (id, _userId) => deleteItem("leads", id);
 
-export const cancelDeleteRequest = async (id) => {
-  const { error } = await supabase.rpc("cancel_delete_lead", { p_id: id });
-  if (error) throw error;
-};
+export const cancelDeleteRequest = async (id) => cancelDeleteRequestFor("leads", id);
 
-export const adminDeleteLead = async (id, userId) => {
-  // Physical Drive deletion must succeed before the Lead is marked deleted.
-  // This prevents orphaned customer folders and accidental data loss.
-  const { data: driveResult, error: driveError } = await supabase.functions.invoke(DRIVE_FN, {
-    body: { action: "delete_lead_folder", lead_id: id },
-  });
-  if (driveError) {
-    let message = driveError.message;
-    try { const details = await driveError.context?.json?.(); message = details?.error || message; } catch (_) {}
-    throw new Error(message || "Google Drive folder could not be deleted. Lead was not deleted.");
-  }
-  if (driveResult?.success !== true) {
-    throw new Error("Google Drive folder deletion was not confirmed. Lead was not deleted.");
-  }
-
-  const { error } = await supabase.from("leads")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const adminDeleteLead = async (id, _userId) => deleteItem("leads", id);
 
 // Lead → Customer, in ONE database transaction (convert_lead_to_customer):
 // customer + project + receipts + lead lock. Requires a Token/Advance receipt on the lead.

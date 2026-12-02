@@ -24,6 +24,7 @@ import VendorPaymentDialog from "@/components/vendors/VendorPaymentDialog";
 import VendorBillDialog from "@/components/vendors/VendorBillDialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 export default function VendorDetailPage() {
   const { id } = useParams();
@@ -86,17 +87,17 @@ export default function VendorDetailPage() {
 
   const handleDelete = async () => {
     if (!window.confirm(`Permanently delete "${vendor.name}"? This will also delete all their payment history. This cannot be undone.`)) return;
-    try { await deleteVendor(vendor.id, user?.id); toast.success("Moved to Trash"); nav("/vendors"); }
+    try { const _r = await deleteVendor(vendor.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); if (_r === "trashed") nav("/vendors"); }
     catch (e) { toast.error(e.message); }
   };
   const handleDeletePayment = async (p) => {
     if (!window.confirm(`Delete payment of ${formatINR(p.amount)} dated ${formatDate(p.payment_date)}?`)) return;
-    try { await deleteVendorPayment(p.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteVendorPayment(p.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const handleDeleteBill = async (b) => {
     if (!window.confirm(`Delete bill "${b.title}" (${formatINR(b.amount)})? Any payments already linked to it will stay recorded but lose that link.`)) return;
-    try { await deleteVendorBill(b.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await deleteVendorBill(b.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
   const openPayWith = (projectId) => { setDefaultProjectId(projectId || null); setPayOpen(true); };

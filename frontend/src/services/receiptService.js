@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { pushToAllAdmins } from "@/services/notificationService";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const RECEIPT_ACTIONS = Object.freeze({
   CREATE: "create",
@@ -63,34 +63,11 @@ export const updateReceipt = async (id, payload) => {
   return data;
 };
 
-export const requestDeleteReceipt = async (id) => {
-  await assertReceiptPermission(RECEIPT_ACTIONS.DELETE);
-  const { error } = await supabase.rpc("request_delete_receipt", { p_id: id });
-  if (error) throw error;
-  const { data: r } = await supabase.from("receipts").select("receipt_no,amount").eq("id", id).maybeSingle();
-  await pushToAllAdmins({
-    type: "delete_request",
-    title: `Receipt delete request: ${r?.receipt_no || ""}`,
-    body: "Awaiting your approval in /approvals",
-    link: "/approvals",
-  });
-};
+export const requestDeleteReceipt = async (id) => deleteItem("receipts", id);
 
-export const cancelDeleteReceipt = async (id) => {
-  await assertReceiptPermission(RECEIPT_ACTIONS.DELETE);
-  const { error } = await supabase.rpc("cancel_delete_receipt", { p_id: id });
-  if (error) throw error;
-};
+export const cancelDeleteReceipt = async (id) => cancelDeleteRequestFor("receipts", id);
 
-// Admin approval must use the server-side SECURITY DEFINER RPC.
-// Direct UPDATE is intentionally avoided because the normal receipt UPDATE
-// policy is designed for editable, non-deleted records and is not the correct
-// authorization path for the delete-approval state transition.
-export const adminDeleteReceipt = async (id) => {
-  await assertReceiptPermission(RECEIPT_ACTIONS.DELETE);
-  const { error } = await supabase.rpc("admin_delete_receipt", { p_id: id });
-  if (error) throw error;
-};
+export const adminDeleteReceipt = async (id) => deleteItem("receipts", id);
 
 export const deleteReceipt = adminDeleteReceipt;
 

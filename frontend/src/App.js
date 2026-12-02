@@ -19,7 +19,6 @@ import ReceiptPrintPage from "@/pages/ReceiptPrintPage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import VendorsPage from "@/pages/VendorsPage";
-import ApprovalsPage from "@/pages/ApprovalsPage";
 import VerifyReceiptPage from "@/pages/VerifyReceiptPage";
 import TeamPage from "@/pages/TeamPage";
 import EstimatesPage from "@/pages/EstimatesPage";
@@ -100,7 +99,7 @@ function App() {
             <Route element={<PermissionRoute resource="agreements" />}><Route path="/agreements" element={<AgreementsPage />} /><Route path="/agreements/:id/edit" element={<PermissionRoute resource="agreements" action="edit"><AgreementEditorPage /></PermissionRoute>} /></Route>
             <Route path="/agreements/new" element={<PermissionRoute resource="agreements" action="create"><AgreementEditorPage /></PermissionRoute>} />
             <Route path="/team" element={<AdminOnly><TeamPage /></AdminOnly>} />
-            <Route path="/approvals" element={<AdminOnly><ApprovalsPage /></AdminOnly>} />
+            <Route path="/approvals" element={<Navigate to="/trash?view=requests" replace />} />
             <Route path="/agreement-templates" element={<AdminOnly><AgreementTemplatesPage /></AdminOnly>} />
             <Route path="/audit-log" element={<AdminOnly><AuditLogPage /></AdminOnly>} />
             <Route path="/admin-notify" element={<SuperAdminOnly><AdminNotifyPage /></SuperAdminOnly>} />

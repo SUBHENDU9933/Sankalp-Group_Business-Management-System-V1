@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { formatDateTime } from "@/utils/format";
 import { cn } from "@/lib/utils";
+import { deleteMessage } from "@/services/deleteService";
 
 const STATUS_STYLES = {
   pending:  { label: "PENDING",  cls: "bg-amber-100 text-amber-800 border-amber-300",  dot: "bg-amber-500" },
@@ -60,7 +61,7 @@ export default function DigitalApprovalsPage() {
 
   const handleDelete = async (row) => {
     if (!window.confirm(`Move approval "${row.subject}" to Trash?`)) return;
-    try { await softDeleteApproval(row.id, user?.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await softDeleteApproval(row.id, user?.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
 

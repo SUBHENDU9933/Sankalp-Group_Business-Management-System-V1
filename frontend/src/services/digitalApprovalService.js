@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 const ACTIONS = Object.freeze({ VIEW: "view", CREATE: "create", EDIT: "edit", DELETE: "delete", SEND: "send" });
 
@@ -72,16 +73,12 @@ export const updateApproval = async (id, payload) => {
   return data;
 };
 
-export const softDeleteApproval = async (id, userId) => {
-  await assertPermission(ACTIONS.DELETE);
-  const { data, error } = await supabase.from("digital_approvals")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id)
-    .eq("status", "pending")
-    .select()
-    .maybeSingle();
+export const softDeleteApproval = async (id, _userId) => {
+  const { data: row, error } = await supabase.from("digital_approvals").select("status").eq("id", id).maybeSingle();
   if (error) throw error;
-  if (!data) throw new Error("This approval has already been signed and can no longer be deleted.");
+  if (!row) throw new Error("Approval not found");
+  if (row.status !== "pending") throw new Error("This approval has already been signed and can no longer be deleted.");
+  return deleteItem("digital_approvals", id);
 };
 
 // -------- Public (magic-link) API --------

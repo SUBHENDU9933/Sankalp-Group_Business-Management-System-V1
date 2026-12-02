@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatINR, formatDateTime, AGREEMENT_STATUSES } from "@/utils/format";
 import { toast } from "sonner";
+import { deleteMessage } from "@/services/deleteService";
 
 export default function AgreementsPage() {
   const { user, isAdmin } = useAuth();
@@ -52,7 +53,7 @@ export default function AgreementsPage() {
   const handleDelete = async (row) => {
     if (!can("agreements", "delete")) return;
     if (!window.confirm(`Move "${row.title}" to Trash?`)) return;
-    try { await softDeleteAgreement(row.id, user.id); toast.success("Moved to Trash"); load(); }
+    try { const _r = await softDeleteAgreement(row.id, user.id); if (_r === "cancelled") return; toast.success(deleteMessage(_r)); load(); }
     catch (e) { toast.error(e.message); }
   };
 

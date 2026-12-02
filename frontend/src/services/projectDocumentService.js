@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { uploadFile } from "@/services/attachmentService";
+import { deleteItem, cancelDeleteRequestFor } from "@/services/deleteService";
 
 export const fetchProjectDocuments = async (projectId) => {
   const { data, error } = await supabase
@@ -23,10 +24,4 @@ export const uploadProjectDocument = async (projectId, file, userId) => {
   return data;
 };
 
-export const deleteProjectDocument = async (id, userId) => {
-  const { error } = await supabase
-    .from("project_documents")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-    .eq("id", id);
-  if (error) throw error;
-};
+export const deleteProjectDocument = async (id, _userId) => deleteItem("project_documents", id);

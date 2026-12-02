@@ -3,8 +3,8 @@ import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Search, X, Activity, Download, ChevronDown, ChevronRight, ChevronLeft } from "lucide-react";
-import { fetchAuditPage, fetchAuditChanges, fetchAuditForExport } from "@/services/auditService";
+import { Search, X, Activity, Download, ChevronDown, ChevronRight, ChevronLeft, Archive, ExternalLink, Loader2 } from "lucide-react";
+import { fetchAuditPage, fetchAuditChanges, fetchAuditForExport, fetchAuditArchives, runAuditArchive } from "@/services/auditService";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { formatDateTime } from "@/utils/format";
@@ -41,6 +41,30 @@ export default function AuditLogPage() {
   const [query, setQuery] = useState("");   // search text, applied after a short pause
   const [expanded, setExpanded] = useState({});
   const [changes, setChanges] = useState({}); // id -> changes JSON (loaded on open)
+  const [archives, setArchives] = useState([]);
+  const [showArchive, setShowArchive] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => { fetchAuditArchives().then(setArchives).catch(() => {}); }, []);
+
+  const archiveNow = async () => {
+    setArchiving(true);
+    try {
+      const preview = await runAuditArchive({ dryRun: true });
+      const list = preview.archived || [];
+      if (!list.length) { toast.info("Nothing to archive — everything is within the last 3 months."); return; }
+      const summary = list.map((m) => `${m.month}: ${m.rows} entries`).join("\n");
+      if (!window.confirm(`Move these months to Google Drive (SANKALP BMS / AUDIT LOG)?\n\n${summary}\n\nEach file is checked in Drive before the entries are removed here.`)) return;
+      const res = await runAuditArchive();
+      const failed = (res.archived || []).filter((m) => m.error);
+      if (failed.length) toast.error(`${failed[0].month}: ${failed[0].error}`);
+      else toast.success(`Archived ${(res.archived || []).length} month(s) to Google Drive`);
+      setArchives(await fetchAuditArchives());
+      setPage(0); setReload((n) => n + 1);
+    } catch (e) { toast.error(e.message); }
+    finally { setArchiving(false); }
+  };
 
   useEffect(() => { const t = setTimeout(() => setQuery(search), 350); return () => clearTimeout(t); }, [search]);
 
@@ -59,7 +83,7 @@ export default function AuditLogPage() {
       .catch((e) => toast.error(e.message))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [page, from, to, actorId, entityType, action, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, from, to, actorId, entityType, action, query, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     supabase.from("profiles").select("id, full_name, email, role").order("full_name").then(({ data }) => setProfiles(data || []));
@@ -101,9 +125,35 @@ export default function AuditLogPage() {
       <PageHeader
         title="Audit Log"
         subtitle="Important create / update / delete changes. Last 3 months here; older months are archived to Google Drive."
-        actions={<Button variant="outline" onClick={exportCSV} className="rounded-none border-stone-300 hover:bg-stone-100 h-9 text-xs font-semibold" data-testid="audit-export"><Download className="w-3.5 h-3.5 mr-1" />Export CSV</Button>}
+        actions={<div className="flex gap-2"><Button variant="outline" onClick={() => setShowArchive((v) => !v)} className="rounded-none border-stone-300 hover:bg-stone-100 hover:text-stone-900 h-9 text-xs font-semibold" data-testid="audit-archive-toggle"><Archive className="w-3.5 h-3.5 mr-1" />Drive Archive{archives.length ? ` (${archives.length})` : ""}</Button><Button variant="outline" onClick={exportCSV} className="rounded-none border-stone-300 hover:bg-stone-100 hover:text-stone-900 h-9 text-xs font-semibold" data-testid="audit-export"><Download className="w-3.5 h-3.5 mr-1" />Export CSV</Button></div>}
       />
       <PageBody>
+        {showArchive && (
+          <div className="mb-4 bg-white border border-stone-200" data-testid="audit-archive-panel">
+            <div className="px-4 py-3 border-b border-stone-200 flex items-center gap-3 flex-wrap">
+              <div>
+                <div className="font-semibold text-stone-900 text-sm">Archived months (Google Drive)</div>
+                <div className="text-xs text-stone-500">The last 3 months stay here. Older months move to <b>SANKALP BMS / AUDIT LOG</b> automatically on the 2nd of every month.</div>
+              </div>
+              <Button size="sm" variant="outline" disabled={archiving} onClick={archiveNow} className="ml-auto rounded-none h-8 text-xs border-stone-300">
+                {archiving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Archive className="w-3.5 h-3.5 mr-1" />}Archive now
+              </Button>
+            </div>
+            {archives.length === 0 ? (
+              <div className="px-4 py-6 text-center text-xs text-stone-500">No months archived yet.</div>
+            ) : (
+              <ul className="divide-y divide-stone-100">
+                {archives.map((a) => (
+                  <li key={a.id} className="px-4 py-2.5 flex items-center gap-3 text-sm">
+                    <span className="font-mono font-semibold w-20">{a.month}</span>
+                    <span className="text-xs text-stone-600">{a.row_count.toLocaleString("en-IN")} entries · {a.bytes ? `${Math.round(a.bytes / 1024)} KB` : ""} · archived {formatDateTime(a.archived_at)}</span>
+                    {a.drive_url && <a href={a.drive_url} target="_blank" rel="noreferrer" className="ml-auto text-xs text-blue-700 hover:underline inline-flex items-center gap-1">{a.file_name || "Open"} <ExternalLink className="w-3 h-3" /></a>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <div className="bg-white border border-stone-200 grid grid-cols-1 md:grid-cols-6 gap-0 grid-divider-x">
           <div className="px-4 py-2 md:col-span-2 flex items-center gap-2">
             <Search className="w-4 h-4 text-stone-400" />

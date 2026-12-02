@@ -46,3 +46,22 @@ export const fetchDailyActivity = async ({ from, to, userId } = {}) => {
   if (error) throw error;
   return data || { users: [], events: [], event_total: 0 };
 };
+
+// Months already moved to Google Drive (Admin only).
+export const fetchAuditArchives = async () => {
+  const { data, error } = await supabase.from("audit_archives").select("*").order("month", { ascending: false });
+  if (error) throw error;
+  return data || [];
+};
+
+// Archive every month older than 3 months now (normally runs by itself on the 2nd of each month).
+export const runAuditArchive = async ({ dryRun = false } = {}) => {
+  const { data, error } = await supabase.functions.invoke("audit-archive", { body: { dry_run: dryRun } });
+  if (error) {
+    let msg = error.message;
+    try { const b = await error.context?.json?.(); if (b?.error) msg = b.error; } catch { /* ignore */ }
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+};

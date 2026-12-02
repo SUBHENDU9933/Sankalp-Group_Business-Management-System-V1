@@ -3,9 +3,15 @@ import { useParams, Link } from "react-router-dom";
 import { fetchReceiptById, fetchReceiptAttachments } from "@/services/receiptService";
 import { Button } from "@/components/ui/button";
 import { formatINR, formatDate } from "@/utils/format";
-import { Printer, ArrowLeft, ShieldCheck, User as UserIcon, Clock, CalendarDays, Phone, Globe, MapPin } from "lucide-react";
+import { Printer, ArrowLeft, ShieldCheck, User as UserIcon, Clock, CalendarDays, MapPin, FileText, Coins, BookOpen, Layers, Wallet, Briefcase, Hash, NotebookPen, ScanLine } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { Logo, SANKALP_TAGLINE_BN, SANKALP_CONTACT } from "@/lib/brand";
+import headerImg from "@/assets/receipt/receipt-header.png";
+import footerImg from "@/assets/receipt/receipt-footer.png";
+
+const NAVY = "#0B2D6B";
+const ORANGE = "#F26A1B";
+const GOLD = "#E8B04A";
+// Header/footer are Subhendu's artwork (footer carries the receipt phone +91 9748297025).
 
 const numToWords = (num) => {
   if (num == null || isNaN(num)) return "";
@@ -25,13 +31,35 @@ const numToWords = (num) => {
   return s + " Only";
 };
 
-const Box = ({ label, checked }) => (
-  <span className="inline-flex items-center gap-1 mr-2">
-    <span className={`inline-block w-3 h-3 border border-slate-700 ${checked ? "bg-slate-700" : ""} rounded-sm relative`}>
-      {checked && <span className="absolute inset-0 grid place-items-center text-white text-[8px] leading-none font-bold">✓</span>}
+// One labelled line of the main box: icon, bold label, value on an underline.
+const Field = ({ icon: I, label, children, bold, stacked, noLine }) => (
+  <div className={`flex ${stacked ? "items-start" : "items-center"} gap-2 py-1`}>
+    <I className="w-[18px] h-[18px] shrink-0" style={{ color: ORANGE }} />
+    <div className={`flex-1 ${noLine ? "" : "border-b border-slate-300"} pb-1 ${stacked ? "" : "flex items-baseline gap-1.5 flex-wrap"}`}>
+      <span className="font-bold whitespace-nowrap">{label}</span>
+      {stacked ? <div>{children}</div> : <span className={bold ? "font-bold uppercase" : ""}>{children}</span>}
+    </div>
+  </div>
+);
+
+// Round radio: navy with a white tick when chosen.
+const Radio = ({ label, checked }) => (
+  <span className="inline-flex items-center gap-1.5">
+    <span className="w-[16px] h-[16px] rounded-full border-[1.5px] grid place-items-center" style={{ borderColor: NAVY, background: checked ? NAVY : "#fff" }}>
+      {checked && <svg width="9" height="9" viewBox="0 0 10 10"><path d="M1.5 5.2 L4 7.5 L8.5 2.5" stroke="#fff" strokeWidth="1.8" fill="none" strokeLinecap="round" /></svg>}
     </span>
-    <span className="text-[11px] font-semibold tracking-wide">{label}</span>
+    <span className="text-[12px] tracking-wide">{label}</span>
   </span>
+);
+
+// Coloured slanted title tab at the top of a card.
+const TabTitle = ({ color, icon: I, children }) => (
+  <div className="flex justify-center -mx-4">
+    <div className="text-white font-display font-extrabold text-[14px] tracking-wide px-6 py-1.5 inline-flex items-center gap-2"
+      style={{ background: color, clipPath: "polygon(4% 0,100% 0,96% 100%,0 100%)", borderBottom: `3px solid ${GOLD}` }}>
+      <I className="w-4 h-4" />{children}
+    </div>
+  </div>
 );
 
 export default function ReceiptPrintPage() {
@@ -73,195 +101,131 @@ export default function ReceiptPrintPage() {
         </Button>
       </div>
 
-      {/* A4 Receipt page */}
-      <div className="receipt-a4 mx-auto bg-white print-page shadow-xl print:shadow-none border border-slate-200 print:border-none relative" data-testid="receipt-print-document">
-        {/* Decorative corners */}
-        <div className="absolute top-0 left-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div className="absolute -top-14 -left-14 w-32 h-32 rotate-45 bg-orange-500" />
-          <div className="absolute -top-7 -left-20 w-32 h-24 rotate-45 bg-blue-700" />
-        </div>
-        <div className="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div className="absolute -top-14 -right-14 w-32 h-32 -rotate-45 bg-orange-500" />
-          <div className="absolute -top-7 -right-20 w-32 h-24 -rotate-45 bg-blue-700" />
-        </div>
-        <div className="absolute bottom-0 left-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div className="absolute -bottom-14 -left-14 w-32 h-32 -rotate-45 bg-orange-500" />
-          <div className="absolute -bottom-7 -left-20 w-32 h-24 -rotate-45 bg-blue-700" />
-        </div>
-        <div className="absolute bottom-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div className="absolute -bottom-14 -right-14 w-32 h-32 rotate-45 bg-orange-500" />
-          <div className="absolute -bottom-7 -right-20 w-32 h-24 rotate-45 bg-blue-700" />
-        </div>
+      {/* A4 Receipt page — premium design (2026-12) */}
+      <div className="receipt-a4 rcp mx-auto bg-white print-page shadow-xl print:shadow-none border border-slate-200 print:border-none relative overflow-hidden flex flex-col" data-testid="receipt-print-document">
+        {/* HEADER — Subhendu's artwork (logo, name, tagline, photo, waves) */}
+        <img src={headerImg} alt="Sankalp Group & Business Solutions" className="w-full h-auto block shrink-0" />
 
-        <div className="relative z-10 px-7 py-6">
-          {/* HEADER */}
-          <div className="grid grid-cols-[110px_1fr] items-stretch border-2 border-blue-700">
-            <div className="bg-white p-2 grid place-items-center border-r-2 border-blue-700">
-              <Logo className="h-14 w-auto object-contain" />
-            </div>
-            <div className="bg-orange-500 text-white px-4 py-2 grid place-items-center text-center">
-              <div>
-                <div className="font-display font-extrabold text-[18px] leading-tight tracking-tight" style={{textShadow: "1px 1px 0 #1E3FAD"}}>SANKALP GROUP &amp;</div>
-                <div className="font-display font-extrabold text-[18px] leading-tight tracking-tight" style={{textShadow: "1px 1px 0 #1E3FAD"}}>BUSINESS SOLUTIONS</div>
-                <div className="font-bengali text-[12px] mt-0.5">"{SANKALP_TAGLINE_BN}"</div>
-              </div>
-            </div>
-          </div>
-
+        <div className="relative z-10 px-7 flex flex-col">
           {/* DATE + SI NO */}
-          <div className="flex justify-between items-end mt-3 px-1 text-slate-900 text-[12px]">
-            <div>
-              <span className="font-bold">Date: </span>
-              <span className="inline-block w-4 border-b border-slate-700 text-center">{dd[0]}</span>
-              <span className="inline-block w-4 border-b border-slate-700 text-center">{dd[1]}</span>
-              <span className="mx-0.5">/</span>
-              <span className="inline-block w-4 border-b border-slate-700 text-center">{mm[0]}</span>
-              <span className="inline-block w-4 border-b border-slate-700 text-center">{mm[1]}</span>
-              <span className="mx-0.5">/</span>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center mt-1 text-[15px] text-slate-900">
+            <div className="flex items-center gap-2">
+              <CalendarDays className="w-5 h-5" style={{ color: NAVY }} />
+              <span className="font-bold">Date:</span>
+              <span className="tracking-[0.2em] border-b border-slate-700 px-0.5">{dd[0]} {dd[1]}</span><span>/</span>
+              <span className="tracking-[0.2em] border-b border-slate-700 px-0.5">{mm[0]} {mm[1]}</span><span>/</span>
               <span className="font-bold">{yy}</span>
             </div>
-            <div className="font-mono">
-              <span className="font-bold font-display">SI No:</span> <span className="tracking-wider">{receipt.si_no || `${yy}CR/${mm}/00X/${(receipt.receipt_uid || "____").slice(0,4)}`}</span>
+            <div className="w-[2px] h-7 bg-slate-800 mx-4" />
+            <div className="flex items-center gap-2 justify-end">
+              <FileText className="w-5 h-5" style={{ color: NAVY }} />
+              <span className="font-bold">SI No:</span>
+              <span className="tracking-wide">{receipt.si_no || `${yy}CR/${mm}/00X/${(receipt.receipt_uid || "____").slice(0,4)}`}</span>
             </div>
           </div>
 
-          {/* PAYMENT RECEIPT BANNER */}
-          <div className="flex justify-center mt-3">
-            <div className="bg-orange-500 text-white px-9 py-1.5 font-display font-extrabold text-[18px] tracking-wide rounded-md shadow-md" style={{textShadow: "1px 1px 0 #1E3FAD"}}>
-              PAYMENT RECEIPT
-            </div>
+          {/* PAYMENT RECEIPT RIBBON */}
+          <div className="flex items-center justify-center gap-3 mt-3">
+            <div className="h-[2px] flex-1" style={{ background: `linear-gradient(to right, transparent, ${ORANGE})` }} />
+            <svg width="22" height="44" viewBox="0 0 22 44" aria-hidden="true"><path d="M22 0 L4 22 L22 44 H12 L0 22 L12 0 Z" fill={ORANGE} /></svg>
+            <div className="text-white font-display font-extrabold text-[26px] tracking-wide px-8 py-1.5 -mx-3" style={{ background: NAVY, clipPath: "polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)" }}>PAYMENT RECEIPT</div>
+            <svg width="22" height="44" viewBox="0 0 22 44" aria-hidden="true"><path d="M0 0 L18 22 L0 44 H10 L22 22 L10 0 Z" fill={ORANGE} /></svg>
+            <div className="h-[2px] flex-1" style={{ background: `linear-gradient(to left, transparent, ${ORANGE})` }} />
           </div>
 
-          {/* MAIN BORDER BOX */}
-          <div className="border-2 border-orange-400 rounded-md mt-2 px-4 py-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-slate-900 text-[12px]">
-            <div>
-              <span className="font-bold">Customer Name: </span>
-              <span className="font-semibold border-b border-slate-400 inline-block min-w-[180px] pb-0.5">
+          {/* MAIN BOX */}
+          <div className="mt-3 rounded-xl border-2 px-4 py-3 text-[13px] text-slate-900" style={{ borderColor: ORANGE }}>
+            <div className="grid grid-cols-2 gap-x-6">
+              <Field icon={UserIcon} label="Customer Name:" bold>
                 {receipt.customer?.name || receipt.lead?.name || ""}
-                {!receipt.customer && receipt.lead && <span className="text-[9px] text-amber-700 font-normal ml-1">(Lead)</span>}
-              </span>
+                {!receipt.customer && receipt.lead && <span className="font-normal normal-case ml-1" style={{ color: ORANGE }}>(Lead)</span>}
+              </Field>
+              <Field icon={Coins} label="Amount Received (₹):">
+                <span className="font-extrabold text-[17px]" style={{ color: "#1D4ED8" }}>{formatINR(receipt.amount)}</span>
+              </Field>
+              <Field icon={MapPin} label="Address:">{receipt.customer?.address || receipt.lead?.location || ""}</Field>
+              <Field icon={BookOpen} label="Amount in Words:" stacked>{numToWords(Number(receipt.amount))}</Field>
             </div>
-            <div>
-              <span className="font-bold">Amount Received (₹): </span>
-              <span className="font-bold text-blue-800 border-b border-slate-400 inline-block min-w-[140px] pb-0.5">{formatINR(receipt.amount).replace("₹","₹ ")}</span>
-            </div>
+            <Field icon={Layers} label="Project / Work / Job Details:" noLine>{receipt.project?.project_name || receipt.customer?.project_details || ""}</Field>
 
-            <div>
-              <span className="font-bold">Address: </span>
-              <span className="border-b border-slate-400 inline-block min-w-[200px] pb-0.5">{receipt.customer?.address || receipt.lead?.location || ""}</span>
+            <div className="border-t border-slate-300 mt-2 pt-2.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-2 items-center">
+              <Wallet className="w-[18px] h-[18px]" style={{ color: ORANGE }} />
+              <div className="flex items-center flex-wrap gap-x-3 gap-y-2">
+                <span className="font-bold">Payment Method:</span>
+                <Radio label="CASH" checked={receipt.payment_mode === "cash"} />
+                <Radio label="UPI" checked={receipt.payment_mode === "upi"} />
+                <Radio label="TRANSFER" checked={receipt.payment_mode === "bank"} />
+                <span className="inline-flex items-center gap-1.5 ml-3"><Briefcase className="w-[18px] h-[18px]" style={{ color: ORANGE }} /><span className="font-bold">Payment Purpose:</span></span>
+                <Radio label="ADVANCE" checked={receipt.payment_purpose === "advance"} />
+                <Radio label="TOKEN" checked={receipt.payment_purpose === "token"} />
+                <Radio label="PART" checked={receipt.payment_purpose === "part"} />
+                <Radio label="VISIT CHARGE" checked={receipt.payment_purpose === "visit_charge"} />
+                <Radio label="CONSULTANCY CHARGE" checked={receipt.payment_purpose === "consultancy_charge"} />
+                <Radio label="OTHERS" checked={receipt.payment_purpose === "others"} />
+              </div>
             </div>
-            <div>
-              <span className="font-bold">Amount in Words: </span>
-              <span className="border-b border-slate-400 inline-block min-w-[140px] pb-0.5">{numToWords(Number(receipt.amount))}</span>
-            </div>
-
-            <div className="col-span-2">
-              <span className="font-bold">Project / Work / Job Details: </span>
-              <span className="border-b border-slate-400 inline-block w-[80%] pb-0.5">{receipt.project?.project_name || receipt.customer?.project_details || ""}</span>
-            </div>
-
-            <div className="col-span-2 flex items-center gap-2 flex-wrap">
-              <span className="font-bold mr-1">Payment Method:</span>
-              <Box label="CASH" checked={receipt.payment_mode === "cash"} />
-              <Box label="UPI" checked={receipt.payment_mode === "upi"} />
-              <Box label="TRANSFER" checked={receipt.payment_mode === "bank"} />
-              <span className="mx-2" />
-              <span className="font-bold mr-1">Payment Purpose:</span>
-              <Box label="ADVANCE" checked={receipt.payment_purpose === "advance"} />
-              <Box label="TOKEN" checked={receipt.payment_purpose === "token"} />
-              <Box label="PART" checked={receipt.payment_purpose === "part"} />
-              <Box label="VISIT CHARGE" checked={receipt.payment_purpose === "visit_charge"} />
-              <Box label="CONSULTANCY CHARGE" checked={receipt.payment_purpose === "consultancy_charge"} />
-              <Box label="OTHERS" checked={receipt.payment_purpose === "others"} />
-            </div>
-
-            <div>
-              <span className="font-bold">Transaction Ref No.: </span>
-              <span className="border-b border-slate-400 inline-block min-w-[160px] pb-0.5">{receipt.transaction_ref || ""}</span>
-            </div>
-            <div>
-              <span className="font-bold">Notes: </span>
-              <span className="border-b border-slate-400 inline-block min-w-[160px] pb-0.5">{receipt.note || ""}</span>
+            <div className="grid grid-cols-2 gap-x-6 mt-1">
+              <Field icon={Hash} label="Transaction Ref No.:">{receipt.transaction_ref || ""}</Field>
+              <Field icon={NotebookPen} label="Notes:">{receipt.note || ""}</Field>
             </div>
           </div>
 
           {/* RECEIVED BY + QR */}
-          <div className="grid grid-cols-2 gap-3 mt-3">
-            <div className="border border-blue-300 rounded-md p-3 bg-blue-50/30">
-              <div className="text-center font-display font-bold text-blue-800 tracking-wider text-[11px]">RECEIVED / GENERATED BY</div>
-              <div className="mt-2 space-y-1.5 text-[11px]">
-                <div className="flex items-center gap-2">
-                  <UserIcon className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                  <span className="font-semibold w-10">Name</span><span>:</span>
-                  <span className="border-b border-slate-400 flex-1 pb-0.5">{receipt.creator?.full_name || receipt.creator?.email || ""}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                  <span className="font-semibold w-10">Time</span><span>:</span>
-                  <span className="border-b border-slate-400 flex-1 pb-0.5">{time}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                  <span className="font-semibold w-10">Date</span><span>:</span>
-                  <span className="border-b border-slate-400 flex-1 pb-0.5">{formatDate(receipt.created_at)}</span>
-                </div>
+          <div className="grid grid-cols-2 gap-4 mt-3">
+            <div className="rounded-xl border-2 border-blue-200 px-4 pb-3 pt-0 bg-gradient-to-br from-blue-50 to-white relative overflow-hidden">
+              <TabTitle color={NAVY} icon={UserIcon}>RECEIVED / GENERATED BY</TabTitle>
+              <div className="mt-3 space-y-2 text-[13px]">
+                {[[UserIcon, "Name", receipt.creator?.full_name || receipt.creator?.email || ""], [Clock, "Time", time], [CalendarDays, "Date", formatDate(receipt.created_at)]].map(([I, l, v]) => (
+                  <div key={l} className="flex items-center gap-2">
+                    <I className="w-4 h-4 shrink-0" style={{ color: NAVY }} />
+                    <span className="font-semibold w-11">{l}</span><span>:</span>
+                    <span className="border-b border-slate-300 flex-1 pb-0.5 pl-2">{v}</span>
+                  </div>
+                ))}
               </div>
-              <div className="mt-3 border-t border-blue-200 pt-2 flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+              <div className="mt-3 border-t border-blue-200 pt-2.5 flex items-start gap-2.5 relative">
+                <ShieldCheck className="w-8 h-8 shrink-0" style={{ color: NAVY }} />
                 <div>
-                  <div className="font-display font-bold text-blue-800 text-[10px] tracking-wider">SECURE &amp; VERIFIED</div>
-                  <div className="text-[9.5px] text-slate-700 leading-snug">This receipt contains encrypted data verifiable via the QR. Any tampering will invalidate the receipt.</div>
+                  <div className="font-display font-extrabold text-[14px] tracking-wide" style={{ color: "#1D4ED8" }}>SECURE &amp; VERIFIED</div>
+                  <div className="text-[10.5px] text-slate-700 leading-snug pr-8">This receipt contains encrypted data verifiable via the QR. Any tampering will invalidate the receipt.</div>
                 </div>
+                <ShieldCheck className="absolute right-0 bottom-0 w-9 h-9 text-blue-200" />
               </div>
             </div>
 
-            <div className="border border-blue-300 rounded-md p-3 bg-blue-50/30">
-              <div className="text-center font-display font-bold text-blue-800 tracking-wider text-[11px]">AUTHENTICATE THIS RECEIPT</div>
-              <div className="text-center text-[10px] text-slate-600 mt-0.5 leading-snug">Scan QR code to verify the authenticity<br />of this receipt and view full details.</div>
-              <div className="flex justify-center mt-1.5">
-                <div className="bg-white p-1.5 border border-slate-200">
-                  <QRCodeSVG value={verifyUrl} size={90} level="H" includeMargin={false} />
+            <div className="rounded-xl border-2 border-orange-200 px-4 pb-3 pt-0 bg-gradient-to-br from-orange-50 to-white text-center">
+              <TabTitle color={ORANGE} icon={ScanLine}>AUTHENTICATE THIS RECEIPT</TabTitle>
+              <div className="text-[11px] text-slate-700 mt-2 leading-snug">Scan QR code to verify the authenticity<br />of this receipt and view full details.</div>
+              <div className="flex justify-center mt-2">
+                <div className="bg-white p-1.5 rounded-lg border-2" style={{ borderColor: ORANGE }}>
+                  <QRCodeSVG value={verifyUrl} size={92} level="H" includeMargin={false} />
                 </div>
               </div>
-              <div className="text-center text-[11px] mt-1.5">
-                <span className="font-semibold">Receipt ID:</span> <span className="font-bold text-orange-600 tracking-wider text-[11px]">{receiptId}</span>
+              <div className="text-[13px] mt-1.5">
+                <span className="font-bold">Receipt ID:</span> <span className="font-extrabold tracking-wide" style={{ color: ORANGE }}>{receiptId}</span>
               </div>
-              <div className="text-center text-[9.5px] text-slate-600 mt-0.5">Keep this receipt safe for future reference.</div>
+              <div className="text-[10.5px] text-slate-700">Keep this receipt safe for future reference.</div>
             </div>
           </div>
 
           {/* TERMS */}
-          <div className="mt-3 border border-dashed border-orange-300 rounded-md px-3 py-2 text-[10px] text-slate-700 leading-snug">
-            <ul className="list-disc pl-4 space-y-0.5">
-              <li>The amount received shall be adjusted against the final project billing.</li>
-              <li>Advance / Token / Part amount is strictly non-refundable and shall be adjusted against completed work, materials procured, or custom-made items.</li>
-              <li>Final billing shall be done based on actual site measurement and executed scope of work.</li>
-              <li>This receipt is for record purposes only — GST is not included. If the Client requests a GST Invoice, applicable GST shall be applied extra.</li>
+          <div className="mt-3 rounded-xl border border-dashed px-4 py-2.5 text-[11px] text-slate-800 leading-snug" style={{ borderColor: ORANGE }}>
+            <ul className="space-y-0.5">
+              {[
+                "The amount received shall be adjusted against the final project billing.",
+                "Advance / Token / Part amount is strictly non-refundable and shall be adjusted against completed work, materials procured, or custom-made items.",
+                "Final billing shall be done based on actual site measurement and executed scope of work.",
+                "This receipt is for record purposes only — GST is not included. If the Client requests a GST Invoice, applicable GST shall be applied extra.",
+              ].map((t) => (
+                <li key={t} className="flex gap-2"><span className="mt-[5px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: ORANGE }} /><span>{t}</span></li>
+              ))}
             </ul>
           </div>
 
-          {/* FOOTER */}
-          <div className="mt-3 bg-slate-700 text-white px-4 py-2 grid grid-cols-2 gap-3 rounded">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-orange-500 grid place-items-center shrink-0"><Phone className="w-3.5 h-3.5 text-white" /></div>
-              <div>
-                <div className="text-[8px] tracking-widest uppercase text-slate-300">Call / Whatsapp</div>
-                <div className="font-bold text-[12px]">{SANKALP_CONTACT.phone}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-blue-500 grid place-items-center shrink-0"><Globe className="w-3.5 h-3.5 text-white" /></div>
-              <div>
-                <div className="text-[8px] tracking-widest uppercase text-slate-300">Visit Our Website</div>
-                <div className="font-bold text-[12px]">{SANKALP_CONTACT.website}</div>
-              </div>
-            </div>
-          </div>
-          <div className="mt-1.5 text-center text-[9.5px] text-slate-700 inline-flex items-start gap-1 w-full justify-center px-4">
-            <MapPin className="w-3 h-3 mt-0.5 shrink-0" />
-            <span><span className="font-bold">Office:</span> {SANKALP_CONTACT.address}</span>
-          </div>
         </div>
+
+        {/* FOOTER — Subhendu's artwork (call / website pill, office address, waves) */}
+        <img src={footerImg} alt="Call / WhatsApp +91 9748297025 · www.sankalpinterior.com" className="w-full h-auto block shrink-0 mt-auto" />
       </div>
 
       {/* PAGE 2 — Attachments (only if any) */}
@@ -312,6 +276,7 @@ export default function ReceiptPrintPage() {
           min-height: 297mm;
           max-width: 210mm;
         }
+        .rcp.receipt-a4 { height: 297mm; }
         @media print {
           @page { size: A4 portrait; margin: 0; }
           html, body { width: 210mm; }
@@ -320,6 +285,8 @@ export default function ReceiptPrintPage() {
             min-height: 297mm;
             page-break-inside: avoid;
           }
+          .rcp, .rcp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .rcp.receipt-a4 { height: 296mm; min-height: 296mm; max-height: 296mm; }
           .receipt-a4:not(.attach-page) {
             max-height: 297mm;
             overflow: hidden;

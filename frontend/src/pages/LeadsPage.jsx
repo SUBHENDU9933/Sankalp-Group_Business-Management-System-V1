@@ -131,6 +131,12 @@ export default function LeadsPage() {
     if (!can("customers", "create")) { toast.error("You do not have permission to convert leads to customers"); return; }
     if (lead.is_locked || lead.status === "converted") { toast.info("This lead is already converted"); return; }
     if (!lead.assigned_to) { toast.info("Claim or assign this lead before converting"); return; }
+    // Only the lead's main owner (or Admin) converts: the customer goes to the owner (agreed 2026-12-02).
+    if (!isAdmin && lead.assigned_to !== user?.id) {
+      const owner = lead.assigned_profile?.full_name || lead.assigned_profile?.email || "the lead owner";
+      toast.error(`Only ${owner} (the lead owner) or Admin can convert this lead to a customer`);
+      return;
+    }
     setDetailsOpen(false);
     setConvertLead(lead);
   };
@@ -262,7 +268,7 @@ export default function LeadsPage() {
           </div>
         </div>
       </PageBody>
-      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id) nav(`/customers/${r.customer_id}`); }} />
+      <ConvertLeadWizard open={!!convertLead} onOpenChange={(v) => { if (!v) setConvertLead(null); }} lead={convertLead} onConverted={(r) => { setConvertLead(null); load(); if (r?.customer_id && r?.can_open_customer !== false) nav(`/customers/${r.customer_id}`); }} />
       <LeadFormDialog open={formOpen} onOpenChange={setFormOpen} lead={editLead} onSaved={load} />
       <LeadImportDialog open={importOpen} onOpenChange={setImportOpen} rmOptions={profiles} onImported={load} />
       <LeadDetailsSheet open={detailsOpen} onOpenChange={setDetailsOpen} lead={activeLead} onEdit={openEdit} onConvert={handleConvert} profiles={profiles} onAssigneesChanged={load} onLeadUpdated={(updated) => { setActiveLead(updated); load(); }} />

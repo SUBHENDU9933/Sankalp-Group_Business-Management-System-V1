@@ -3,21 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import CustomerFormDialog from "@/components/customers/CustomerFormDialog";
 import { Chip } from "@/components/shared/StatusBadge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Plus, Search, MoreVertical, Pencil, Trash2, ReceiptText, Phone, X, UserPlus } from "lucide-react";
-import { fetchCustomers, fetchCustomerKpis, createCustomer, updateCustomer, addCustomerAssignee, removeCustomerAssignee, requestDeleteCustomer, cancelDeleteCustomer } from "@/services/customerService";
+import { Plus, Search, MoreVertical, Pencil, Trash2, ReceiptText, Phone, X } from "lucide-react";
+import { fetchCustomers, fetchCustomerKpis, requestDeleteCustomer, cancelDeleteCustomer } from "@/services/customerService";
 import { fetchProfiles } from "@/services/profileService";
 import { fetchRmReAssignments } from "@/services/rmReService";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatDate, formatINR } from "@/utils/format";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +57,6 @@ export default function CustomersPage() {
   const teamReIds = useMemo(() => rmRe.filter((a) => a.rm_id === user?.id).map((a) => a.re_id), [rmRe, user?.id]);
   const visibleOwnerOptions = useMemo(() => {
     if (isAdmin) return profiles.filter((p) => p.id);
-    if (isRm(user)) return profiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
     return profiles.filter((p) => p.id === user?.id);
   }, [profiles, isAdmin, user, teamReIds]);
 
@@ -143,73 +139,7 @@ export default function CustomersPage() {
           )}
         </div>
       </PageBody>
-      <CustomerFormDialog open={open} onOpenChange={setOpen} customer={edit} profiles={profiles} rmRe={rmRe} onSaved={load} />
+      <CustomerFormDialog open={open} onOpenChange={setOpen} customer={edit} profiles={profiles} onSaved={load} />
     </div>
   );
-}
-
-function CustomerFormDialog({ open, onOpenChange, customer, profiles, rmRe, onSaved }) {
-  const { user, role, isAdmin } = useAuth();
-  const { can } = usePermissions();
-  const isEdit = Boolean(customer?.id);
-  const [submitting, setSubmitting] = useState(false);
-  const [team, setTeam] = useState([]);
-  const [newAssignee, setNewAssignee] = useState("");
-  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm({ defaultValues: { assigned_to: "" } });
-  const assignedTo = watch("assigned_to");
-
-  useEffect(() => {
-    if (!open) return;
-    reset({ name: customer?.name || "", phone: customer?.phone || "", address: customer?.address || "", project_details: customer?.project_details || "", assigned_to: customer?.assigned_to || user?.id || "" });
-    setTeam(customer?.assignees || []); setNewAssignee("");
-  }, [open, customer, reset, user?.id]);
-
-  const teamReIds = useMemo(() => rmRe.filter((a) => a.rm_id === user?.id).map((a) => a.re_id), [rmRe, user?.id]);
-  // Only active users can own / be co-assigned (deactivated users' customers go to Admin).
-  const activeProfiles = useMemo(() => profiles.filter((p) => p.is_active !== false || p.id === customer?.assigned_to), [profiles, customer?.assigned_to]);
-  const ownerCandidates = useMemo(() => {
-    if (isAdmin) return activeProfiles;
-    if (isRm({ role })) return activeProfiles.filter((p) => p.id === user?.id || (teamReIds.includes(p.id) && isRe(p)));
-    return activeProfiles.filter((p) => p.id === user?.id);
-  }, [activeProfiles, isAdmin, role, user?.id, teamReIds]);
-  const assigneeCandidates = useMemo(() => activeProfiles.filter((p) => p.id !== assignedTo && !team.some((a) => (a.user_id || a.profile?.id) === p.id) && (isAdmin || isRm({ role }) || isRe({ role }))), [activeProfiles, assignedTo, team, isAdmin, role]);
-
-  const onSubmit = async (values) => {
-    if (!can("customers", isEdit ? "edit" : "create")) return;
-    setSubmitting(true);
-    try {
-      let saved;
-      if (isEdit) saved = await updateCustomer(customer.id, values);
-      else saved = await createCustomer(values, user.id);
-      toast.success(isEdit ? "Customer updated" : "Customer created");
-      if (isEdit && team.length) {
-        // Existing team is managed below; no-op here.
-      }
-      onSaved?.(); onOpenChange(false);
-    } catch (e) { toast.error(e.message); } finally { setSubmitting(false); }
-  };
-
-  const addAssignee = async () => {
-    if (!isEdit || !newAssignee) return;
-    try { await addCustomerAssignee(customer.id, newAssignee, user.id); const p = profiles.find((x) => x.id === newAssignee); setTeam((v) => [...v, { user_id: p.id, profile: p }]); setNewAssignee(""); toast.success("Customer co-assignee added"); onSaved?.(); } catch (e) { toast.error(e.message); }
-  };
-  const removeAssignee = async (a) => {
-    const id = a.user_id || a.profile?.id;
-    if (!isEdit || !id) return;
-    if (!window.confirm("Remove this co-assignee?")) return;
-    try { await removeCustomerAssignee(customer.id, id); setTeam((v) => v.filter((x) => (x.user_id || x.profile?.id) !== id)); toast.success("Co-assignee removed"); onSaved?.(); } catch (e) { toast.error(e.message); }
-  };
-
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="rounded-none border-stone-300 max-w-xl p-0" data-testid="customer-form-dialog">
-    <DialogHeader className="px-6 py-5 border-b border-stone-200"><div className="label-uppercase">{isEdit ? "Edit Customer" : "New Customer"}</div><DialogTitle className="font-display text-2xl tracking-tight">{isEdit ? customer.name : "Add a customer"}</DialogTitle><DialogDescription className="sr-only">Customer details and ownership.</DialogDescription></DialogHeader>
-    <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-      <div><Label className="label-uppercase">Name *</Label><Input className="rounded-none mt-1.5 border-stone-300" {...register("name", { required: true })} data-testid="customer-input-name" />{errors.name && <span className="text-xs text-rose-600">Required</span>}</div>
-      <div><Label className="label-uppercase">Phone *</Label><Input className="rounded-none mt-1.5 border-stone-300" {...register("phone", { required: true })} data-testid="customer-input-phone" />{errors.phone && <span className="text-xs text-rose-600">Required</span>}</div>
-      <div><Label className="label-uppercase">Address</Label><Textarea className="rounded-none mt-1.5 border-stone-300" {...register("address")} data-testid="customer-input-address" /></div>
-      <div><Label className="label-uppercase">Project Details</Label><Textarea className="rounded-none mt-1.5 border-stone-300 min-h-[80px]" {...register("project_details")} data-testid="customer-input-project" /></div>
-      <div><Label className="label-uppercase">Primary Owner</Label><Select value={assignedTo || ""} onValueChange={(v) => setValue("assigned_to", v)}><SelectTrigger className="rounded-none mt-1.5 border-stone-300"><SelectValue placeholder="Select owner" /></SelectTrigger><SelectContent className="rounded-none">{ownerCandidates.map((p) => <SelectItem key={p.id} value={p.id} className="rounded-none">{p.full_name || p.email} ({isRm(p) ? "RM" : isRe(p) ? "RE" : "Admin"})</SelectItem>)}</SelectContent></Select></div>
-      {isEdit && <div className="border-t border-stone-200 pt-4 space-y-3"><div className="flex items-center justify-between"><Label className="label-uppercase">Co-Assignees</Label><span className="text-xs text-stone-400">Same team access as Leads</span></div><div className="flex flex-wrap gap-2">{team.length ? team.map((a) => { const p = a.profile || profiles.find((x) => x.id === a.user_id); return <span key={a.user_id || p?.id} className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 bg-stone-50 border border-stone-200 rounded-full"><Avatar profile={p} /><span className="text-xs max-w-[140px] truncate">{p?.full_name || p?.email}</span><button type="button" onClick={() => removeAssignee(a)} className="text-stone-400 hover:text-rose-600"><X className="w-3.5 h-3.5" /></button></span>; }) : <span className="text-xs text-stone-400">No co-assignees</span>}</div><div className="flex gap-2"><Select value={newAssignee} onValueChange={setNewAssignee}><SelectTrigger className="rounded-none flex-1"><SelectValue placeholder="Add co-assignee" /></SelectTrigger><SelectContent className="rounded-none">{assigneeCandidates.map((p) => <SelectItem key={p.id} value={p.id} className="rounded-none">{p.full_name || p.email} ({isRm(p) ? "RM" : isRe(p) ? "RE" : "Admin"})</SelectItem>)}</SelectContent></Select><Button type="button" variant="outline" className="rounded-none" onClick={addAssignee} disabled={!newAssignee}><UserPlus className="w-4 h-4 mr-1" />Add</Button></div></div>}
-      <DialogFooter className="-mx-6 -mb-6 px-6 py-4 border-t border-stone-200 bg-stone-50"><Button type="button" variant="outline" className="rounded-none border-stone-300" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" disabled={submitting || !can("customers", isEdit ? "edit" : "create")} className="rounded-none bg-stone-900 hover:bg-stone-800 text-white" data-testid="customer-form-submit">{submitting ? "Saving…" : isEdit ? "Save" : "Create"}</Button></DialogFooter>
-    </form>
-  </DialogContent></Dialog>;
 }

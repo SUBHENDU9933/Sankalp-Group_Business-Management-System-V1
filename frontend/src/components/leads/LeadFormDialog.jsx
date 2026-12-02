@@ -91,7 +91,8 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
-      toast.error(e.message || "Failed to save lead");
+      const msg = e.message || "Failed to save lead";
+      toast.error(msg.startsWith("DUPLICATE_PHONE:") ? msg.replace("DUPLICATE_PHONE:", "").trim() : msg);
     } finally {
       setSubmitting(false);
     }
@@ -145,13 +146,15 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
                     <div className="text-xs text-stone-500 mt-0.5">Saved since {new Date(m.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
                   </div>
                 ))}
-                <div className="text-xs text-stone-500">Please check with the person handling it before adding a second lead for the same customer.</div>
+                {isAdmin
+                  ? <div className="text-xs text-stone-500">As Admin you can still save it, e.g. when this number really belongs to a different customer.</div>
+                  : <div className="text-sm font-medium text-rose-700" data-testid="lead-duplicate-inform-admin">This lead cannot be saved again. Please inform Admin — Admin will decide.</div>}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-none" data-testid="lead-duplicate-cancel">Don't save</AlertDialogCancel>
-            <AlertDialogAction className="rounded-none bg-amber-600 hover:bg-amber-700" data-testid="lead-duplicate-save-anyway" onClick={() => { const v = dupWarn?.values; setDupWarn(null); if (v) onSubmit(v, { skipDupCheck: true }); }}>Save anyway</AlertDialogAction>
+            <AlertDialogCancel className="rounded-none" data-testid="lead-duplicate-cancel">{isAdmin ? "Don't save" : "OK"}</AlertDialogCancel>
+            {isAdmin && <AlertDialogAction className="rounded-none bg-amber-600 hover:bg-amber-700" data-testid="lead-duplicate-save-anyway" onClick={() => { const v = dupWarn?.values; setDupWarn(null); if (v) onSubmit(v, { skipDupCheck: true }); }}>Save anyway</AlertDialogAction>}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

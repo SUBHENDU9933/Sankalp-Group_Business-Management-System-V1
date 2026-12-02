@@ -97,6 +97,14 @@ export const bulkAddCoAssignee = async (leadIds, userId, addedBy) => {
   return rows.length;
 };
 
+// Duplicate-phone check for the New Lead form: where the number already is, and who handles it.
+export const checkLeadPhone = async (phone, excludeId = null) => {
+  if (!phone || String(phone).replace(/\D/g, "").length < 10) return [];
+  const { data, error } = await supabase.rpc("check_lead_phone", { p_phone: phone, p_exclude: excludeId });
+  if (error) throw error;
+  return data || [];
+};
+
 export const createLead = async (payload, _userId) => {
   // Use the live Supabase Auth identity. Do not trust a caller-supplied creator id.
   const { data: { user }, error: authError } = await supabase.auth.getUser();

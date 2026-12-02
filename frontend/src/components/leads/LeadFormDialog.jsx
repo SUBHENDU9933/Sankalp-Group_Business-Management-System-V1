@@ -11,9 +11,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LEAD_SOURCES, PROJECT_TYPES, PROPERTY_TYPES, LEAD_PRIORITIES } from "@/utils/format";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { createLead, updateLead } from "@/services/leadService";
+import { createLead, updateLead, checkLeadPhone } from "@/services/leadService";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { fetchProfiles } from "@/services/profileService";
 import { toast } from "sonner";
+
+const SEG_LABEL = { Active: "Active Leads", Unassigned: "Unassigned Leads", Lost: "Lost Leads", Customer: "Customer" };
+const SEG_CLS = { Active: "bg-emerald-50 text-emerald-800 border-emerald-300", Unassigned: "bg-sky-50 text-sky-800 border-sky-300", Lost: "bg-stone-100 text-stone-700 border-stone-300", Customer: "bg-violet-50 text-violet-800 border-violet-300" };
+const whoLine = (m) => {
+  const who = m.owner ? `${m.owner}${m.owner_role ? ` (${m.owner_role})` : ""}` : null;
+  if (m.segment === "Unassigned") return "Nobody has claimed it yet";
+  if (m.segment === "Lost") return who ? `Was handled by ${who}` : "No previous owner";
+  if (m.segment === "Customer") return who ? `Customer owner: ${who}` : "Converted to customer";
+  return who ? `Handled by ${who}` : "No owner";
+};
 
 const inputCls = "rounded-none mt-1.5 border-stone-300 focus-visible:ring-2 focus-visible:ring-stone-900 focus-visible:ring-offset-0";
 
@@ -24,6 +35,8 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
   const allowed = can("leads", isEdit ? "edit" : "create");
   const [profiles, setProfiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  // Duplicate-phone warning: { matches, values } while the popup is open
+  const [dupWarn, setDupWarn] = useState(null);
   const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm();
 
   useEffect(() => {
@@ -40,7 +53,7 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
     });
   }, [open, lead, reset, isEdit, user?.id]);
 
-  const onSubmit = async (values) => {
+  const onSubmit = async (values, { skipDupCheck = false } = {}) => {
     if (!allowed) {
       toast.error(`You do not have permission to ${isEdit ? "edit" : "create"} leads`);
       return;
@@ -48,6 +61,13 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
     if (!values.source) {
       toast.error("Please choose the Lead Source");
       return;
+    }
+    const phoneChanged = !isEdit || String(values.phone || "").replace(/\D/g, "").slice(-10) !== String(lead?.phone || "").replace(/\D/g, "").slice(-10);
+    if (!skipDupCheck && phoneChanged) {
+      try {
+        const matches = await checkLeadPhone(values.phone, isEdit ? lead.id : null);
+        if (matches.length) { setDupWarn({ matches, values }); return; }
+      } catch (_e) { /* the check must never block saving */ }
     }
     setSubmitting(true);
     try {
@@ -108,6 +128,33 @@ export default function LeadFormDialog({ open, onOpenChange, lead, onSaved }) {
           </form>
         )}
       </DialogContent>
+      <AlertDialog open={Boolean(dupWarn)} onOpenChange={(o) => { if (!o) setDupWarn(null); }}>
+        <AlertDialogContent className="rounded-none border-stone-300 max-w-lg" data-testid="lead-duplicate-warning">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-xl">This phone number is already saved</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-stone-700">
+                {(dupWarn?.matches || []).map((m) => (
+                  <div key={m.id} className="border border-amber-300 bg-amber-50 px-3 py-2.5">
+                    <div className="font-semibold text-stone-900">{m.name || "NO NAME"}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className={`px-1.5 py-0.5 border font-semibold uppercase tracking-wider text-[10px] ${SEG_CLS[m.segment] || ""}`}>{SEG_LABEL[m.segment] || m.segment}</span>
+                      <span>{whoLine(m)}</span>
+                    </div>
+                    {m.co_assignees?.length ? <div className="text-xs text-stone-500 mt-0.5">Co-assigned: {m.co_assignees.join(", ")}</div> : null}
+                    <div className="text-xs text-stone-500 mt-0.5">Saved since {new Date(m.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</div>
+                  </div>
+                ))}
+                <div className="text-xs text-stone-500">Please check with the person handling it before adding a second lead for the same customer.</div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-none" data-testid="lead-duplicate-cancel">Don't save</AlertDialogCancel>
+            <AlertDialogAction className="rounded-none bg-amber-600 hover:bg-amber-700" data-testid="lead-duplicate-save-anyway" onClick={() => { const v = dupWarn?.values; setDupWarn(null); if (v) onSubmit(v, { skipDupCheck: true }); }}>Save anyway</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

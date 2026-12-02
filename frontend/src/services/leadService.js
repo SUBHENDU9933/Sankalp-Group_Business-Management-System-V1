@@ -1,3 +1,4 @@
+import { DRIVE_FN } from "@/services/googleDriveService";
 import { supabase } from "@/lib/supabase";
 import { pushToAllAdmins } from "@/services/notificationService";
 
@@ -218,7 +219,7 @@ export const cancelDeleteRequest = async (id) => {
 export const adminDeleteLead = async (id, userId) => {
   // Physical Drive deletion must succeed before the Lead is marked deleted.
   // This prevents orphaned customer folders and accidental data loss.
-  const { data: driveResult, error: driveError } = await supabase.functions.invoke("google-drive-storage", {
+  const { data: driveResult, error: driveError } = await supabase.functions.invoke(DRIVE_FN, {
     body: { action: "delete_lead_folder", lead_id: id },
   });
   if (driveError) {
@@ -249,7 +250,7 @@ export const convertLeadToCustomer = async (lead, _userId, { customer = {}, proj
   if (error) throw error;
   const result = { ...(data || {}), driveWarning: null };
   try {
-    const { data: moveResult, error: moveError } = await supabase.functions.invoke("google-drive-storage", {
+    const { data: moveResult, error: moveError } = await supabase.functions.invoke(DRIVE_FN, {
       body: { action: "move_lead_to_customer", lead_id: lead.id, customer_id: result.customer_id },
     });
     if (moveError || moveResult?.success !== true) {

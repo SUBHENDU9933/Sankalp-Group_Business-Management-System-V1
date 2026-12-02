@@ -1,7 +1,11 @@
 import { supabase } from "@/lib/supabase";
 
+// Google Drive storage Edge Function. v2 = live v25 + customer folders (CUSTOMERS/<name>) and an
+// access check before upload. Live since 2026-12-03; the old "google-drive-storage" (v25) is kept as a fallback.
+export const DRIVE_FN = "google-drive-storage-v2";
+
 const invokeStorage = async (body) => {
-  const { data, error } = await supabase.functions.invoke("google-drive-storage", { body });
+  const { data, error } = await supabase.functions.invoke(DRIVE_FN, { body });
   if (error) {
     let message = error.message;
     try { const details = await error.context?.json?.(); message = details?.error || message; } catch (_) {}
@@ -20,7 +24,7 @@ const getAccessToken = async () => {
 const storageUrl = () => {
   const base = String(process.env.REACT_APP_SUPABASE_URL || "").replace(/\/$/, "");
   if (!base) throw new Error("Supabase URL is not configured");
-  return base + "/functions/v1/google-drive-storage";
+  return base + "/functions/v1/" + DRIVE_FN;
 };
 
 export const fetchGoogleDriveStatus = async () => {
@@ -55,7 +59,7 @@ export const uploadToGoogleDrive = async ({ file, module = "misc", recordId, lea
   form.set("mime_type", file.type || "application/octet-stream");
   form.set("size", String(file.size));
 
-  const { data, error } = await supabase.functions.invoke("google-drive-storage", { body: form });
+  const { data, error } = await supabase.functions.invoke(DRIVE_FN, { body: form });
   if (error) {
     let message = error.message;
     try { const details = await error.context?.json?.(); message = details?.error || message; } catch (_) {}
@@ -75,7 +79,7 @@ export const uploadToGoogleDrive = async ({ file, module = "misc", recordId, lea
   const driveMeta = await response.json().catch(() => null);
   if (!driveMeta?.id) throw new Error("Google Drive upload completed without a file ID");
 
-  const { data: finalized, error: finalizeError } = await supabase.functions.invoke("google-drive-storage", {
+  const { data: finalized, error: finalizeError } = await supabase.functions.invoke(DRIVE_FN, {
     body: {
       action: "register",
       module,
@@ -108,7 +112,7 @@ export const deleteGoogleDriveFile = async ({ driveFileId, module = "misc", reco
   form.set("module", module);
   if (recordId) form.set("record_id", recordId);
   form.set("drive_file_id", driveFileId);
-  const { data, error } = await supabase.functions.invoke("google-drive-storage", { body: form });
+  const { data, error } = await supabase.functions.invoke(DRIVE_FN, { body: form });
   if (error) throw error;
   return data;
 };

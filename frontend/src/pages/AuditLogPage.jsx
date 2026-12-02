@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Search, X, Activity, Download, ChevronDown, ChevronRight, ShieldCheck } from "lucide-react";
-import { fetchAuditLog } from "@/services/auditService";
+import { Search, X, Activity, Download, ChevronDown, ChevronRight, ChevronLeft } from "lucide-react";
+import { fetchAuditPage, fetchAuditChanges, fetchAuditForExport } from "@/services/auditService";
 import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import { formatDateTime } from "@/utils/format";
@@ -20,11 +20,16 @@ const ACTION_STYLES = {
 };
 const ACTION_KEYS = Object.keys(ACTION_STYLES);
 const ENTITY_TYPES = [
-  "leads","customers","projects","vendors","estimates","receipts","expenses","vendor_payments","digital_approvals",
+  "leads","customers","projects","vendors","estimates","receipts","expenses","vendor_payments","vendor_bills",
+  "agreements","agreement_templates","digital_approvals","project_documents",
 ];
+const PAGE_SIZE = 50;
+const pretty = (v) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
 export default function AuditLogPage() {
   const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [profiles, setProfiles] = useState([]);
   const [from, setFrom] = useState("");
@@ -33,31 +38,48 @@ export default function AuditLogPage() {
   const [entityType, setEntityType] = useState("all");
   const [action, setAction] = useState("all");
   const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");   // search text, applied after a short pause
   const [expanded, setExpanded] = useState({});
+  const [changes, setChanges] = useState({}); // id -> changes JSON (loaded on open)
 
-  const load = async () => {
+  useEffect(() => { const t = setTimeout(() => setQuery(search), 350); return () => clearTimeout(t); }, [search]);
+
+  const filters = () => ({
+    from: from ? new Date(from).toISOString() : null,
+    to: to ? new Date(new Date(to).setHours(23, 59, 59, 999)).toISOString() : null,
+    actorId, entityType, action, search: query,
+  });
+
+  useEffect(() => { setPage(0); }, [from, to, actorId, entityType, action, query]);
+  useEffect(() => {
+    let alive = true;
     setLoading(true);
-    try {
-      const data = await fetchAuditLog({ from: from ? new Date(from).toISOString() : null,
-        to: to ? new Date(new Date(to).setHours(23,59,59,999)).toISOString() : null,
-        actorId, entityType, action, search });
-      setRows(data);
-    } catch (e) {
-      if (/audit_log|does not exist/i.test(e.message)) {
-        toast.error("Audit log requires schema v14 — apply supabase_schema_v14.sql");
-      } else { toast.error(e.message); }
-    } finally { setLoading(false); }
-  };
-  useEffect(() => { load(); /* eslint-disable-line */ }, [from, to, actorId, entityType, action, search]);
+    fetchAuditPage({ page, pageSize: PAGE_SIZE, ...filters() })
+      .then(({ rows, total }) => { if (alive) { setRows(rows); setTotal(total); setExpanded({}); } })
+      .catch((e) => toast.error(e.message))
+      .finally(() => alive && setLoading(false));
+    return () => { alive = false; };
+  }, [page, from, to, actorId, entityType, action, query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     supabase.from("profiles").select("id, full_name, email, role").order("full_name").then(({ data }) => setProfiles(data || []));
   }, []);
 
-  const clearFilters = () => { setFrom(""); setTo(""); setActorId("all"); setEntityType("all"); setAction("all"); setSearch(""); };
+  const toggle = async (r) => {
+    const open = !expanded[r.id];
+    setExpanded((p) => ({ ...p, [r.id]: open }));
+    if (open && changes[r.id] === undefined) {
+      try { const c = await fetchAuditChanges(r.id); setChanges((p) => ({ ...p, [r.id]: c })); }
+      catch (e) { toast.error(e.message); }
+    }
+  };
+
+  const clearFilters = () => { setFrom(""); setTo(""); setActorId("all"); setEntityType("all"); setAction("all"); setSearch(""); setQuery(""); };
   const hasFilters = from || to || actorId !== "all" || entityType !== "all" || action !== "all" || search;
 
-  const exportCSV = () => {
+  const exportCSV = async () => {
+    let rows;
+    try { rows = await fetchAuditForExport(filters()); } catch (e) { toast.error(e.message); return; }
     if (!rows.length) { toast.info("Nothing to export"); return; }
     const headers = ["Time","Action","Entity","Entity ID","Label","Actor Name","Actor Email","Actor Role","Changes"];
     const csv = [headers, ...rows.map((r) => [
@@ -78,7 +100,7 @@ export default function AuditLogPage() {
     <div data-testid="audit-log-page">
       <PageHeader
         title="Audit Log"
-        subtitle="Every create / update / delete recorded permanently. Cannot be edited or deleted."
+        subtitle="Important create / update / delete changes. Last 3 months here; older months are archived to Google Drive."
         actions={<Button variant="outline" onClick={exportCSV} className="rounded-none border-stone-300 hover:bg-stone-100 h-9 text-xs font-semibold" data-testid="audit-export"><Download className="w-3.5 h-3.5 mr-1" />Export CSV</Button>}
       />
       <PageBody>
@@ -94,6 +116,7 @@ export default function AuditLogPage() {
               <SelectTrigger className="rounded-none border-0 shadow-none focus:ring-0 h-8 px-0 bg-transparent" data-testid="audit-user-filter"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-none max-h-[300px]">
                 <SelectItem value="all" className="rounded-none">All Users</SelectItem>
+                <SelectItem value="system" className="rounded-none">System</SelectItem>
                 {profiles.map((p) => <SelectItem key={p.id} value={p.id} className="rounded-none">{p.full_name || p.email}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -151,39 +174,57 @@ export default function AuditLogPage() {
                   {rows.map((r) => {
                     const style = ACTION_STYLES[r.action] || ACTION_STYLES.update;
                     const isExpanded = expanded[r.id];
-                    const hasChanges = r.changes && Object.keys(r.changes).length > 0;
+                    const c = changes[r.id];
+                    const isDiff = r.action === "update" || r.action === "soft_delete" || r.action === "restore";
                     return (
-                      <>
-                        <tr key={r.id} className={cn("hover:bg-stone-50 cursor-pointer", isExpanded && "bg-stone-50")} onClick={() => setExpanded((p) => ({ ...p, [r.id]: !p[r.id] }))} data-testid={`audit-row-${r.id}`}>
-                          <td className="px-3 py-3">{hasChanges ? (isExpanded ? <ChevronDown className="w-4 h-4 text-stone-400" /> : <ChevronRight className="w-4 h-4 text-stone-400" />) : null}</td>
+                      <Fragment key={r.id}>
+                        <tr className={cn("hover:bg-stone-50 cursor-pointer", isExpanded && "bg-stone-50")} onClick={() => toggle(r)} data-testid={`audit-row-${r.id}`}>
+                          <td className="px-3 py-3">{isExpanded ? <ChevronDown className="w-4 h-4 text-stone-400" /> : <ChevronRight className="w-4 h-4 text-stone-400" />}</td>
                           <td className="px-4 py-3 text-xs whitespace-nowrap font-mono">{formatDateTime(r.created_at)}</td>
                           <td className="px-4 py-3"><span className={cn("inline-flex items-center px-2 py-0.5 text-[10px] tracking-widest border font-bold", style.cls)}>{style.label}</span></td>
-                          <td className="px-4 py-3 text-stone-700 text-xs font-mono">{r.entity_type}</td>
+                          <td className="px-4 py-3 text-stone-700 text-xs">{r.entity_type?.replaceAll("_", " ")}</td>
                           <td className="px-4 py-3 font-medium text-stone-900">{r.entity_label || <span className="text-stone-400 font-mono">{r.entity_id?.slice(0, 8) || "—"}</span>}</td>
                           <td className="px-4 py-3">
                             <div className="text-xs font-medium text-stone-900">{r.actor_name || r.actor_email || "System"}</div>
                             <div className="text-[10px] text-stone-500">{r.actor_role || "—"}</div>
                           </td>
                         </tr>
-                        {isExpanded && hasChanges && (
-                          <tr key={r.id + "-expand"} className="bg-stone-50">
+                        {isExpanded && (
+                          <tr className="bg-stone-50">
                             <td></td>
                             <td colSpan={5} className="px-4 py-4">
-                              <div className="text-[10px] tracking-[0.15em] uppercase font-semibold text-stone-500 mb-2">Changes</div>
-                              <pre className="text-[11px] bg-white border border-stone-200 p-3 overflow-x-auto max-h-64 font-mono">{JSON.stringify(r.changes, null, 2)}</pre>
+                              {c === undefined ? <div className="text-xs text-stone-500">Loading…</div>
+                                : isDiff && Object.values(c).every((v) => v && typeof v === "object" && "new" in v) ? (
+                                  <table className="text-xs bg-white border border-stone-200 w-full max-w-3xl">
+                                    <thead className="bg-stone-100"><tr className="text-left"><th className="px-3 py-1.5">Field</th><th className="px-3 py-1.5">Before</th><th className="px-3 py-1.5">After</th></tr></thead>
+                                    <tbody>
+                                      {Object.entries(c).map(([k, v]) => (
+                                        <tr key={k} className="border-t border-stone-100 align-top">
+                                          <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{k.replaceAll("_", " ")}</td>
+                                          <td className="px-3 py-1.5 text-rose-700 break-all">{pretty(v.old)}</td>
+                                          <td className="px-3 py-1.5 text-emerald-700 break-all">{pretty(v.new)}</td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                ) : (
+                                  <pre className="text-[11px] bg-white border border-stone-200 p-3 overflow-x-auto max-h-64 font-mono">{JSON.stringify(c, null, 2)}</pre>
+                                )}
                             </td>
                           </tr>
                         )}
-                      </>
+                      </Fragment>
                     );
                   })}
                 </tbody>
               </table>
-              {rows.length >= 1000 && (
-                <div className="bg-amber-50 border-t border-amber-200 px-4 py-2 text-xs text-amber-800">
-                  Showing latest 1000 entries. Narrow filters to see older records.
+              <div className="border-t border-stone-200 px-4 py-2 flex items-center justify-between text-xs text-stone-600">
+                <span>{total ? `${page * PAGE_SIZE + 1}–${Math.min(total, (page + 1) * PAGE_SIZE)} of ${total}` : ""}</span>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)} className="rounded-none h-7 text-xs"><ChevronLeft className="w-3.5 h-3.5" />Newer</Button>
+                  <Button size="sm" variant="outline" disabled={(page + 1) * PAGE_SIZE >= total} onClick={() => setPage((p) => p + 1)} className="rounded-none h-7 text-xs">Older<ChevronRight className="w-3.5 h-3.5" /></Button>
                 </div>
-              )}
+              </div>
             </div>
           )}
         </div>

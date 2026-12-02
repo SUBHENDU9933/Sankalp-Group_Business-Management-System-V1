@@ -290,3 +290,16 @@ export const fetchLeadOptions = async () => {
   }
   return all;
 };
+
+// One lead with the same shape the lead lists use (for opening the lead sheet from elsewhere).
+export const fetchLeadById = async (id) => {
+  const { data, error } = await supabase
+    .from("leads")
+    .select("*, assigned_profile:profiles!leads_assigned_to_fkey(id,full_name,email), creator:profiles!leads_created_by_fkey(id,full_name,email)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const [withAssignees] = await attachLeadAssignees([data]);
+  return withAssignees;
+};

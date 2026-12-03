@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, CheckCheck, AlarmClock, UserPlus, Trash2, Megaphone, FileText } from "lucide-react";
 import { fetchNotifications, markRead, markAllRead } from "@/services/notificationService";
-import { useMobileAlerts, mobileLink } from "@/mobile/MobileLayout";
+import { useMobileAlerts, mobileLink, MenuButton } from "@/mobile/MobileLayout";
 import { Card, Tabs, SkeletonList, Empty, timeAgo } from "@/mobile/ui";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export default function MAlerts() {
     <div>
       <div className="sticky top-0 z-30 bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
         <div className="px-4 pt-3 pb-3 flex items-center justify-between">
-          <div className="text-[22px] font-bold text-slate-900">Notifications</div>
+          <div className="flex items-center gap-1"><MenuButton /><div className="text-[22px] font-bold text-slate-900">Notifications</div></div>
           {unread > 0 && <button onClick={readAll} className="text-[13px] font-semibold text-[#0F5BD7] flex items-center gap-1"><CheckCheck className="w-4 h-4" />Mark all read</button>}
         </div>
         <div className="px-4 pb-3"><Tabs value={tab} onChange={setTab} items={[["all", "All", items?.length], ["unread", "Unread", unread], ["read", "Read"]]} /></div>

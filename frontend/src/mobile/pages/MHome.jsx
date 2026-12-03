@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchLeadSegment } from "@/services/leadSegmentService";
 import { fetchSchedules } from "@/services/scheduleService";
-import { useMobileAlerts } from "@/mobile/MobileLayout";
+import { useMobileAlerts, MenuButton } from "@/mobile/MobileLayout";
 import { Card, SectionTitle, StatusPill, Avatar, fmtTime, fmtDate, todayIST, Empty, Pill } from "@/mobile/ui";
 
 const ROLE = { admin: "Admin", rm: "Relationship Manager (RM)", re: "Relationship Executive (RE)" };
@@ -71,17 +71,18 @@ export default function MHome() {
   const dateLabel = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
   const STAT_CARDS = [
-    { label: "Active Leads", value: stats?.active, icon: Users, tone: "bg-blue-50 text-[#0F5BD7]", to: "/m/leads" },
-    { label: "Today Follow-up", value: stats?.todayF, icon: AlarmClock, tone: "bg-emerald-50 text-emerald-600", to: "/m/leads?f=today" },
-    { label: "Overdue", value: stats?.overdue, icon: AlertTriangle, tone: "bg-rose-50 text-rose-600", to: "/m/leads?f=overdue" },
-    { label: "Unassigned", value: stats?.pool, icon: Inbox, tone: "bg-orange-50 text-orange-500", to: "/m/leads?seg=unassigned" },
+    { label: "Active Leads", value: stats?.active, icon: Users, tone: "bg-[#0F5BD7] text-white", card: "from-blue-50 to-white border-blue-100", to: "/m/leads" },
+    { label: "Today Follow-up", value: stats?.todayF, icon: AlarmClock, tone: "bg-[#22C55E] text-white", card: "from-emerald-50 to-white border-emerald-100", to: "/m/leads?f=today" },
+    { label: "Overdue", value: stats?.overdue, icon: AlertTriangle, tone: "bg-[#EF4444] text-white", card: "from-rose-50 to-white border-rose-100", to: "/m/leads?f=overdue" },
+    { label: "Unassigned", value: stats?.pool, icon: Inbox, tone: "bg-[#FF8A00] text-white", card: "from-orange-50 to-white border-orange-100", to: "/m/leads?seg=unassigned" },
   ];
 
   return (
     <div>
       {/* Header */}
       <div className="bg-white pt-[env(safe-area-inset-top)]">
-        <div className="h-16 px-4 flex items-center gap-3">
+        <div className="h-16 px-3 flex items-center gap-2">
+          <MenuButton />
           <img src="/m-icons/logo-96.png" alt="" className="w-10 h-10" onClick={toggleDebug} />
           <div className="flex-1 leading-tight">
             <div className="font-extrabold text-[#0A2E6B] tracking-tight">SANKALP</div>
@@ -107,6 +108,8 @@ export default function MHome() {
             <div className="text-sm text-blue-100">{greet()},</div>
             <div className="text-2xl font-bold mt-0.5">{firstName}</div>
             <div className="text-[13px] text-blue-100 mt-0.5">{ROLE[role] || ""}</div>
+            <div className="w-10 h-1 rounded bg-[#FF8A00] mt-2.5" />
+            <div className="text-[12px] text-blue-100/90 italic mt-2">“Turn Leads into Dream Homes”</div>
             <div className="mt-3 inline-flex items-center gap-1.5 text-xs bg-white/15 rounded-full px-3 py-1.5"><CalendarDays className="w-3.5 h-3.5" />{dateLabel}</div>
           </div>
         </div>
@@ -122,11 +125,11 @@ export default function MHome() {
         {/* Stat cards */}
         <div className="grid grid-cols-2 gap-3">
           {STAT_CARDS.map((c) => (
-            <Card key={c.label} className="p-4 active:scale-[0.98] transition-transform" onClick={() => nav(c.to)} role="button">
-              <div className={`w-10 h-10 rounded-xl grid place-items-center ${c.tone}`}><c.icon className="w-5 h-5" /></div>
+            <div key={c.label} className={`p-4 rounded-2xl border bg-gradient-to-br ${c.card} active:opacity-80`} onClick={() => nav(c.to)} role="button">
+              <div className={`w-10 h-10 rounded-xl grid place-items-center shadow-sm ${c.tone}`}><c.icon className="w-5 h-5" /></div>
               <div className="text-[26px] font-bold text-slate-900 mt-2 leading-none">{c.value ?? "–"}</div>
               <div className="flex items-center justify-between mt-1"><span className="text-[13px] text-slate-500">{c.label}</span><ChevronRight className="w-4 h-4 text-slate-300" /></div>
-            </Card>
+            </div>
           ))}
         </div>
 

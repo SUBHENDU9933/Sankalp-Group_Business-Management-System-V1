@@ -13,6 +13,7 @@ import {
 import { usePermissions } from "@/hooks/usePermissions";
 import { enablePush, disablePush, pushPermission } from "@/mobile/push";
 import { useAuth } from "@/contexts/AuthContext";
+import { MenuButton } from "@/mobile/MobileLayout";
 
 const ROLE = { admin: "Admin", rm: "Relationship Manager", re: "Relationship Executive" };
 export const APP_VERSION = "1.1.0";
@@ -100,7 +101,7 @@ export default function MMore() {
     <div id="m-more-content"
       style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: "calc(69px + env(safe-area-inset-bottom))", overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#F3F6FB", zIndex: 1 }}>
       <div style={{ background: "#fff", borderBottom: "1px solid #eef2f7", paddingTop: "env(safe-area-inset-top)" }}>
-        <div style={{ padding: "12px 16px", fontSize: 22, fontWeight: 700, color: "#0f172a" }}>More</div>
+        <div style={{ padding: "12px 12px", display: "flex", alignItems: "center", gap: 4 }}><MenuButton /><span style={{ fontSize: 22, fontWeight: 700, color: "#0f172a" }}>More</span></div>
       </div>
 
       {/* Profile */}

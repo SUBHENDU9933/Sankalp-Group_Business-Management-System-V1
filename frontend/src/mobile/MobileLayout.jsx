@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, CalendarDays, Bell, LayoutGrid, Plus, Siren } from "lucide-react";
+import { Home, Users, CalendarDays, Bell, LayoutGrid, Plus, Siren, Menu } from "lucide-react";
+import SideMenu from "@/mobile/SideMenu";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { unreadCount, markRead } from "@/services/notificationService";
@@ -97,6 +98,17 @@ export function MobileAlertsHost({ children }) {
   );
 }
 
+// ---- ☰ side menu: any tab header can open it ----
+const MenuCtx = createContext({ openMenu: () => {} });
+export const MenuButton = ({ className = "" }) => {
+  const { openMenu } = useContext(MenuCtx);
+  return (
+    <button type="button" onClick={openMenu} aria-label="Menu" className={`w-10 h-10 -ml-1 grid place-items-center rounded-full active:bg-slate-100 ${className}`}>
+      <Menu className="w-6 h-6 text-slate-800" />
+    </button>
+  );
+};
+
 // ---- Bottom navigation shell for the 5 main tabs ----
 const TABS = [
   { to: "/m/", label: "Home", icon: Home, end: true },
@@ -121,10 +133,13 @@ const useOnline = () => {
 export default function MobileLayout() {
   const { unread } = useMobileAlerts();
   const online = useOnline();
+  const [menuOpen, setMenuOpen] = useState(false);
   const loc = useLocation();
   const nav = useNavigate();
   const showFab = loc.pathname === "/m/" || loc.pathname === "/m" || loc.pathname.startsWith("/m/leads");
+  useEffect(() => { setMenuOpen(false); }, [loc.pathname]);
   return (
+    <MenuCtx.Provider value={{ openMenu: () => setMenuOpen(true) }}>
     <div className="m-app min-h-screen bg-[#F3F6FB] pb-[calc(76px+env(safe-area-inset-bottom))]">
       {!online && <div className="sticky top-0 z-50 bg-amber-500 text-white text-[13px] font-semibold text-center py-2 pt-[calc(8px+env(safe-area-inset-top))]">You are offline — showing last loaded data</div>}
       <ScreenErrorBoundary resetKey={loc.pathname}><Outlet /></ScreenErrorBoundary>
@@ -153,6 +168,8 @@ export default function MobileLayout() {
           ))}
         </div>
       </nav>
+      <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} unread={unread} />
     </div>
+    </MenuCtx.Provider>
   );
 }

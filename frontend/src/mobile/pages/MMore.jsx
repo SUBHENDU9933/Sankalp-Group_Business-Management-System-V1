@@ -14,7 +14,7 @@ export const APP_VERSION = "1.0.0";
 const isStandalone = () => window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
 
 const Row = ({ icon: Icon, tone, label, sub, onClick, danger }) => (
-  <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-slate-50">
+  <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3.5 text-left rounded-2xl active:bg-slate-50">
     <span className={`w-10 h-10 rounded-xl grid place-items-center ${tone}`}><Icon className="w-5 h-5" /></span>
     <span className="flex-1 min-w-0">
       <span className={`block text-[15px] font-semibold ${danger ? "text-rose-600" : "text-slate-900"}`}>{label}</span>
@@ -93,7 +93,7 @@ export default function MMore() {
             <div className="text-[12px] font-bold uppercase tracking-wide text-slate-400 mb-3">Modules</div>
             <div className="grid grid-cols-3 gap-3">
               {modules.map(([k, l, Icon, tone, to]) => (
-                <button key={k} onClick={() => nav(to)} className="flex flex-col items-center gap-1.5 py-1 active:scale-95 transition-transform">
+                <button key={k} onClick={() => nav(to)} className="flex flex-col items-center gap-1.5 py-1 rounded-xl active:bg-slate-50">
                   <span className={`w-14 h-14 rounded-2xl grid place-items-center ${tone}`}><Icon className="w-6 h-6" /></span>
                   <span className="text-[13px] font-medium text-slate-700">{l}</span>
                 </button>
@@ -103,13 +103,13 @@ export default function MMore() {
         )}
 
         {isAdmin && (
-          <Card className="overflow-hidden">
+          <Card>
             <div className="px-4 pt-3 text-[12px] font-bold uppercase tracking-wide text-slate-400">Admin</div>
             <Row icon={Activity} tone="bg-violet-50 text-violet-600" label="Daily Activity" sub="What each team member did" onClick={() => nav("/m/daily-activity")} />
           </Card>
         )}
 
-        <Card className="overflow-hidden divide-y divide-slate-100">
+        <Card className="divide-y divide-slate-100">
           <Row icon={BellRing} tone={perm === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-orange-50 text-orange-500"}
             label={perm === "granted" ? "Notifications are on" : "Turn on notifications"}
             sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "Blocked — allow in iPhone Settings → Notifications → Sankalp BMS" : "Blocked — allow in Chrome → Site settings → Notifications") : "Get reminders even when the app is closed"}
@@ -122,8 +122,9 @@ export default function MMore() {
         </Card>
 
         <div className="text-center pt-2">
-          <img src="/m-icons/logo-96.png" alt="" className="w-12 h-12 mx-auto opacity-90" />
-          <div className="text-[12px] text-slate-400 mt-2">Sankalp BMS · Version {APP_VERSION}</div>
+          {/* No faded image here: in the installed iPhone app it stopped the whole page from being drawn. */}
+          <div className="text-[13px] font-extrabold text-[#0A2E6B] tracking-tight">SANKALP <span className="text-[#FF8A00]">BMS</span></div>
+          <div className="text-[12px] text-slate-400 mt-1">Sankalp BMS · Version {APP_VERSION}</div>
           <div className="text-[11px] text-slate-400">© {new Date().getFullYear()} Sankalp Group</div>
         </div>
       </div>

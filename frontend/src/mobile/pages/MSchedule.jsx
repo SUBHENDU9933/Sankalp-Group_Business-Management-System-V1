@@ -6,6 +6,7 @@ import { fetchSchedules, fetchScheduleById, lifecycleAction, updateScheduleCalen
 import { Card, Pill, Tabs, SkeletonList, Empty, BottomSheet, Btn, Field, inputCls, textareaCls, fmtTime, fmtDate, todayIST } from "@/mobile/ui";
 import { MEETING_TONE } from "@/mobile/pages/MHome";
 import { cn } from "@/lib/utils";
+import { MenuButton } from "@/mobile/MobileLayout";
 
 const RANGES = [["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "Next 7 days"], ["previous", "Previous"]];
 const OUTCOMES = [["highly_interested", "Highly Interested"], ["interested", "Interested"], ["needs_more_discussion", "Needs More Discussion"], ["estimate_required", "Estimate Required"], ["design_required", "Design Required"], ["site_measurement_required", "Site Measurement Required"], ["follow_up_required", "Follow-up Required"], ["budget_issue", "Budget Issue"], ["customer_not_interested", "Customer Not Interested"], ["project_on_hold", "Project On Hold"], ["converted_booking_expected", "Converted / Booking Expected"], ["other", "Other"]];
@@ -92,7 +93,7 @@ export default function MSchedule() {
   return (
     <div>
       <div className="sticky top-0 z-30 bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
-        <div className="px-4 pt-3 pb-3 text-[22px] font-bold text-slate-900">Schedule</div>
+        <div className="px-3 pt-3 pb-3 flex items-center gap-1"><MenuButton /><div className="text-[22px] font-bold text-slate-900">Schedule</div></div>
         <div className="px-4 pb-3"><Tabs value={range} onChange={setRange} items={RANGES} /></div>
       </div>
 

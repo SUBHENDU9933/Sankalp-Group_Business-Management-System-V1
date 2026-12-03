@@ -1,26 +1,45 @@
+// More tab — redesigned from scratch (v1.1.0).
+// The installed iPhone app stopped drawing the old More page about a second after it opened
+// (content was in the page, visible, with no errors — a WebKit drawing fault). This version
+// uses its own fixed, scrollable panel and plain list rows (borders, no shadows, no
+// animations, no images), which takes a different drawing path in iPhone Safari.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone, UserCheck, Hammer, ReceiptText, Calculator, FileCheck2 } from "lucide-react";
+import {
+  Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone,
+  UserCheck, Hammer, ReceiptText, Calculator, FileCheck2, BellRing,
+} from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { enablePush, disablePush, pushPermission } from "@/mobile/push";
-import { BellRing } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, Avatar } from "@/mobile/ui";
+import { MenuButton } from "@/mobile/MobileLayout";
 
 const ROLE = { admin: "Admin", rm: "Relationship Manager", re: "Relationship Executive" };
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 const isStandalone = () => window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
-const Row = ({ icon: Icon, tone, label, sub, onClick, danger }) => (
-  <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3.5 text-left rounded-2xl active:bg-slate-50">
-    <span className={`w-10 h-10 rounded-xl grid place-items-center ${tone}`}><Icon className="w-5 h-5" /></span>
-    <span className="flex-1 min-w-0">
-      <span className={`block text-[15px] font-semibold ${danger ? "text-rose-600" : "text-slate-900"}`}>{label}</span>
-      {sub && <span className="block text-[12px] text-slate-500">{sub}</span>}
+const Group = ({ title, children }) => (
+  <div style={{ marginTop: 20 }}>
+    {title && <div style={{ padding: "0 20px 8px", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#94a3b8" }}>{title}</div>}
+    <div style={{ margin: "0 16px", background: "#fff", borderRadius: 16, border: "1px solid #e8edf5" }}>{children}</div>
+  </div>
+);
+
+const Item = ({ icon: Icon, color, bg, label, sub, onClick, last, danger }) => (
+  <button type="button" onClick={onClick}
+    style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "13px 14px", background: "transparent", border: 0, borderBottom: last ? 0 : "1px solid #eef2f7", textAlign: "left", color: "inherit" }}>
+    <span style={{ width: 38, height: 38, borderRadius: 11, background: bg, color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <Icon size={20} />
     </span>
-    {!danger && <ChevronRight className="w-5 h-5 text-slate-300" />}
+    <span style={{ flex: 1, minWidth: 0 }}>
+      <span style={{ display: "block", fontSize: 15, fontWeight: 600, color: danger ? "#e11d48" : "#0f172a" }}>{label}</span>
+      {sub && <span style={{ display: "block", fontSize: 12, color: "#64748b", marginTop: 1 }}>{sub}</span>}
+    </span>
+    {!danger && <ChevronRight size={18} color="#cbd5e1" />}
   </button>
 );
 
@@ -28,18 +47,7 @@ export default function MMore() {
   const { profile, role, isAdmin, signOut } = useAuth();
   const nav = useNavigate();
   const { can } = usePermissions();
-  const modules = [
-    ["customers", "Customers", UserCheck, "bg-emerald-50 text-emerald-600", "/m/customers"],
-    ["projects", "Projects", Hammer, "bg-violet-50 text-violet-600", "/m/projects"],
-    ["receipts", "Receipts", ReceiptText, "bg-blue-50 text-[#0F5BD7]", "/m/receipts"],
-    ["estimates", "Estimates", Calculator, "bg-orange-50 text-orange-500", "/m/estimates"],
-    ["digital_approvals", "Approvals", FileCheck2, "bg-teal-50 text-teal-600", "/m/approvals"],
-  ].filter(([r]) => can(r, "view"));
   const [perm, setPerm] = useState(pushPermission());
-  const turnOnPush = async () => {
-    try { await enablePush(); setPerm(pushPermission()); toast.success("Notifications are on for this phone"); }
-    catch (e) { setPerm(pushPermission()); toast.error(e.message); }
-  };
   const [canInstall, setCanInstall] = useState(Boolean(window.__mInstallPrompt));
 
   useEffect(() => {
@@ -48,11 +56,23 @@ export default function MMore() {
     return () => window.removeEventListener("m-install-available", on);
   }, []);
 
+  const modules = [
+    ["customers", "Customers", UserCheck, "#059669", "#ecfdf5", "/m/customers"],
+    ["projects", "Projects", Hammer, "#7c3aed", "#f5f3ff", "/m/projects"],
+    ["receipts", "Receipts", ReceiptText, "#0F5BD7", "#eff6ff", "/m/receipts"],
+    ["estimates", "Estimates", Calculator, "#f97316", "#fff7ed", "/m/estimates"],
+    ["digital_approvals", "Digital Approvals", FileCheck2, "#0d9488", "#f0fdfa", "/m/approvals"],
+  ].filter(([r]) => can(r, "view"));
+
+  const turnOnPush = async () => {
+    try { await enablePush(); toast.success("Notifications are on for this phone"); }
+    catch (e) { toast.error(e.message); }
+    setPerm(pushPermission());
+  };
   const install = async () => {
     const p = window.__mInstallPrompt;
     if (!p) {
-      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      toast.info(ios
+      toast.info(isIOS()
         ? "iPhone: tap the Share button (□↑) at the bottom of Safari, then “Add to Home Screen”."
         : "Open Chrome's ⋮ menu and tap “Add to Home screen” / “Install app”.", { duration: 8000 });
       return;
@@ -63,7 +83,6 @@ export default function MMore() {
     setCanInstall(false);
     if (choice?.outcome === "accepted") toast.success("Sankalp BMS installed");
   };
-
   const logout = async () => {
     if (!window.confirm("Sign out of Sankalp BMS?")) return;
     await disablePush();
@@ -71,62 +90,64 @@ export default function MMore() {
     nav("/m/login", { replace: true });
   };
 
+  const notifSub = perm === "granted"
+    ? "Alerts reach this phone even when the app is closed"
+    : perm === "denied"
+      ? (isIOS() ? "Blocked — allow in iPhone Settings → Notifications → Sankalp BMS" : "Blocked — allow in Chrome → Site settings → Notifications")
+      : perm === "unsupported" ? "Install the app on this phone first" : "Get reminders even when the app is closed";
+
   return (
-    <div>
-      {/* Same plain header as the other tabs (the gradient header misbehaved in the installed iPhone app). */}
-      <div className="bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
-        <div className="px-4 pt-3 pb-3 text-[22px] font-bold text-slate-900">More</div>
+    // Own fixed scroll panel between the top of the screen and the bottom tab bar.
+    <div id="m-more-content"
+      style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: "calc(69px + env(safe-area-inset-bottom))", overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#F3F6FB", zIndex: 1 }}>
+      <div style={{ background: "#fff", borderBottom: "1px solid #eef2f7", paddingTop: "env(safe-area-inset-top)" }}>
+        <div style={{ padding: "12px 12px", display: "flex", alignItems: "center", gap: 4 }}><MenuButton /><span style={{ fontSize: 22, fontWeight: 700, color: "#0f172a" }}>More</span></div>
       </div>
-      <div id="m-more-content" className="px-4 pt-4 space-y-4 pb-6">
-        <Card className="p-4 flex items-center gap-3.5">
-          <Avatar name={profile?.full_name} className="w-14 h-14 text-base" />
-          <div className="min-w-0">
-            <div className="text-[17px] font-bold text-slate-900 truncate">{profile?.full_name || "—"}</div>
-            <div className="text-[13px] text-[#0F5BD7] font-semibold">{ROLE[role] || ""}{profile?.designation ? ` · ${profile.designation}` : ""}</div>
-            {profile?.email && <div className="text-[12px] text-slate-500 truncate flex items-center gap-1 mt-0.5"><Mail className="w-3 h-3" />{profile.email}</div>}
-            {profile?.phone && <div className="text-[12px] text-slate-500 truncate flex items-center gap-1"><Phone className="w-3 h-3" />{profile.phone}</div>}
-          </div>
-        </Card>
 
-        {modules.length > 0 && (
-          <Card className="p-4">
-            <div className="text-[12px] font-bold uppercase tracking-wide text-slate-400 mb-3">Modules</div>
-            <div className="grid grid-cols-3 gap-3">
-              {modules.map(([k, l, Icon, tone, to]) => (
-                <button key={k} onClick={() => nav(to)} className="flex flex-col items-center gap-1.5 py-1 rounded-xl active:bg-slate-50">
-                  <span className={`w-14 h-14 rounded-2xl grid place-items-center ${tone}`}><Icon className="w-6 h-6" /></span>
-                  <span className="text-[13px] font-medium text-slate-700">{l}</span>
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
-        {isAdmin && (
-          <Card>
-            <div className="px-4 pt-3 text-[12px] font-bold uppercase tracking-wide text-slate-400">Admin</div>
-            <Row icon={Activity} tone="bg-violet-50 text-violet-600" label="Daily Activity" sub="What each team member did" onClick={() => nav("/m/daily-activity")} />
-          </Card>
-        )}
-
-        <Card className="divide-y divide-slate-100">
-          <Row icon={BellRing} tone={perm === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-orange-50 text-orange-500"}
-            label={perm === "granted" ? "Notifications are on" : "Turn on notifications"}
-            sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "Blocked — allow in iPhone Settings → Notifications → Sankalp BMS" : "Blocked — allow in Chrome → Site settings → Notifications") : "Get reminders even when the app is closed"}
-            onClick={turnOnPush} />
-          {!isStandalone() && (
-            <Row icon={canInstall ? Download : Smartphone} tone="bg-blue-50 text-[#0F5BD7]" label="Install app on this phone" sub="Open Sankalp BMS from your home screen" onClick={install} />
-          )}
-          <Row icon={ShieldCheck} tone="bg-emerald-50 text-emerald-600" label="Password help" sub="Passwords are reset by Admin only" onClick={() => toast.info("Please contact Admin to reset your password.")} />
-          <Row icon={LogOut} tone="bg-rose-50 text-rose-600" label="Sign out" danger onClick={logout} />
-        </Card>
-
-        <div className="text-center pt-2">
-          {/* No faded image here: in the installed iPhone app it stopped the whole page from being drawn. */}
-          <div className="text-[13px] font-extrabold text-[#0A2E6B] tracking-tight">SANKALP <span className="text-[#FF8A00]">BMS</span></div>
-          <div className="text-[12px] text-slate-400 mt-1">Sankalp BMS · Version {APP_VERSION}</div>
-          <div className="text-[11px] text-slate-400">© {new Date().getFullYear()} Sankalp Group</div>
+      {/* Profile */}
+      <div style={{ margin: "16px 16px 0", background: "#fff", borderRadius: 16, border: "1px solid #e8edf5", padding: 16, display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ width: 54, height: 54, borderRadius: 27, background: "#0F5BD7", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 18, flexShrink: 0 }}>
+          {initials(profile?.full_name)}
         </div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profile?.full_name || "—"}</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "#0F5BD7" }}>{ROLE[role] || ""}{profile?.designation ? ` · ${profile.designation}` : ""}</div>
+          {profile?.email && <div style={{ fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", gap: 4, marginTop: 2 }}><Mail size={12} />{profile.email}</div>}
+          {profile?.phone && <div style={{ fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}><Phone size={12} />{profile.phone}</div>}
+        </div>
+      </div>
+
+      {modules.length > 0 && (
+        <Group title="Modules">
+          {modules.map(([k, label, Icon, color, bg, to], i) => (
+            <Item key={k} icon={Icon} color={color} bg={bg} label={label} onClick={() => nav(to)} last={i === modules.length - 1} />
+          ))}
+        </Group>
+      )}
+
+      {isAdmin && (
+        <Group title="Admin">
+          <Item icon={Activity} color="#7c3aed" bg="#f5f3ff" label="Daily Activity" sub="What each team member did" onClick={() => nav("/m/daily-activity")} last />
+        </Group>
+      )}
+
+      <Group title="This phone">
+        <Item icon={BellRing} color={perm === "granted" ? "#059669" : "#f97316"} bg={perm === "granted" ? "#ecfdf5" : "#fff7ed"}
+          label={perm === "granted" ? "Notifications are on" : "Turn on notifications"} sub={notifSub} onClick={turnOnPush} last={isStandalone()} />
+        {!isStandalone() && (
+          <Item icon={canInstall ? Download : Smartphone} color="#0F5BD7" bg="#eff6ff" label="Install app on this phone" sub="Open Sankalp BMS from your home screen" onClick={install} last />
+        )}
+      </Group>
+
+      <Group title="Account">
+        <Item icon={ShieldCheck} color="#059669" bg="#ecfdf5" label="Password help" sub="Passwords are reset by Admin only" onClick={() => toast.info("Please contact Admin to reset your password.")} />
+        <Item icon={LogOut} color="#e11d48" bg="#fff1f2" label="Sign out" danger onClick={logout} last />
+      </Group>
+
+      <div style={{ textAlign: "center", padding: "24px 16px 32px" }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "#0A2E6B" }}>SANKALP <span style={{ color: "#FF8A00" }}>BMS</span></div>
+        <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 4 }}>Version {APP_VERSION}</div>
+        <div style={{ fontSize: 11, color: "#94a3b8" }}>© {new Date().getFullYear()} Sankalp Group</div>
       </div>
     </div>
   );

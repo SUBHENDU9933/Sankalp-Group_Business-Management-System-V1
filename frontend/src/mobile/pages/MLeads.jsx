@@ -5,6 +5,7 @@ import { fetchLeadSegment } from "@/services/leadSegmentService";
 import { LEAD_STATUSES } from "@/utils/format";
 import { Card, Avatar, StatusPill, PriorityPill, Pill, SkeletonList, Empty, Tabs, BottomSheet, Btn, fmtDate, todayIST, waNumber } from "@/mobile/ui";
 import { cn } from "@/lib/utils";
+import { MenuButton } from "@/mobile/MobileLayout";
 
 const PAGE = 30;
 const SEGMENTS = [["active", "Active"], ["unassigned", "Unassigned"], ["lost", "Lost"]];
@@ -66,7 +67,7 @@ export default function MLeads() {
     <div>
       <div className="sticky top-0 z-30 bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
         <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-          <div className="text-[22px] font-bold text-slate-900">Leads</div>
+          <div className="flex items-center gap-1"><MenuButton /><div className="text-[22px] font-bold text-slate-900">Leads</div></div>
           <div className="text-[13px] text-slate-500">{rows ? `${count} total` : ""}</div>
         </div>
         <div className="px-4 py-2 flex gap-2">

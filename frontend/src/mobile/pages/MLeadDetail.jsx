@@ -94,8 +94,8 @@ export default function MLeadDetail() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  if (lead === undefined) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Lead" /><div className="grid place-items-center py-20"><Spinner /></div></div>;
-  if (lead === null) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Lead" /><Empty icon={Inbox} title="Lead not found" text="It may have been deleted, merged, or you no longer have access." /></div>;
+  if (lead === undefined) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Lead" /><div className="grid place-items-center py-20"><Spinner /></div></div>;
+  if (lead === null) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Lead" /><Empty icon={Inbox} title="Lead not found" text="It may have been deleted, merged, or you no longer have access." /></div>;
 
   const locked = lead.is_locked || lead.status === "converted";
   const isLost = lead.status === "lost";
@@ -176,7 +176,7 @@ export default function MLeadDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-[calc(88px+env(safe-area-inset-bottom))]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-[calc(88px+env(safe-area-inset-bottom))]">
       <SubHeader title="Lead Details" right={canEdit && <button onClick={() => nav(`/m/leads/${lead.id}/edit`)} className="w-10 h-10 grid place-items-center rounded-full active:bg-slate-100" aria-label="Edit"><Pencil className="w-5 h-5 text-slate-700" /></button>} />
 
       {/* Profile card */}

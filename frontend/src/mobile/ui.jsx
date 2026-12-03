@@ -123,7 +123,7 @@ export const Empty = ({ icon: Icon, title, text }) => (
 export const SubHeader = ({ title, subtitle, right, onBack }) => {
   const nav = useNavigate();
   return (
-    <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 pt-[env(safe-area-inset-top)]">
+    <div className="sticky top-0 z-30 bg-white border-b border-slate-100 pt-[env(safe-area-inset-top)]">
       <div className="h-14 flex items-center gap-1 px-2">
         <button onClick={() => (onBack ? onBack() : nav(-1))} className="w-10 h-10 grid place-items-center rounded-full active:bg-slate-100" aria-label="Back">
           <ChevronLeft className="w-6 h-6 text-slate-800" />

@@ -42,7 +42,7 @@ export default function MEstimates() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB]">
       <SubHeader title="Estimates" subtitle={rows ? `${rows.length} estimates` : ""} />
       <div className="px-4 py-3 bg-white border-b border-slate-100 space-y-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search estimate no, customer, phone…" />

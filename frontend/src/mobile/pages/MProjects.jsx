@@ -22,7 +22,7 @@ export function MProjects() {
     .filter((p) => (st === "all" ? true : st === "active" ? ["planning", "in_progress", "on_hold"].includes(p.status) : p.status === st))
     .filter((p) => matches(q, p.project_name, p.location, p.customer?.name, p.customer?.phone)), [rows, q, st]);
   return (
-    <div className="min-h-screen bg-[#F3F6FB]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB]">
       <SubHeader title="Projects" subtitle={rows ? `${rows.length} projects` : ""} />
       <div className="px-4 py-3 bg-white border-b border-slate-100 space-y-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search project, customer, location…" />
@@ -81,8 +81,8 @@ export function MProjectDetail() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (p === undefined) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Project" /><div className="py-20 grid place-items-center"><Spinner /></div></div>;
-  if (p === null) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Project" /><Empty icon={Hammer} title="Project not found" /></div>;
+  if (p === undefined) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Project" /><div className="py-20 grid place-items-center"><Spinner /></div></div>;
+  if (p === null) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Project" /><Empty icon={Hammer} title="Project not found" /></div>;
 
   const totalExp = (exp || []).reduce((s, e) => s + Number(e.amount || 0), 0);
   const totalRec = rec.reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -110,7 +110,7 @@ export function MProjectDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-8">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-8">
       <SubHeader title="Project Details" />
       <div className="px-4 pt-4 space-y-3">
         <Card className="p-4">

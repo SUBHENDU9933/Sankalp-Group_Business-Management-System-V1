@@ -19,3 +19,15 @@ body.m-body [data-sonner-toaster] {
   width: auto !important;
 }
 body.m-body { background: #F3F6FB; overscroll-behavior-y: none; }
+
+/* Inner screens draw in their own fixed scroll panel. The installed iPhone (home-screen)
+   app stopped drawing normal full-page layouts about a second after opening them;
+   this layout is the one that fixed it (More, Daily Activity). */
+.m-app [data-screen] {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  min-height: 0;
+  z-index: 1;
+}

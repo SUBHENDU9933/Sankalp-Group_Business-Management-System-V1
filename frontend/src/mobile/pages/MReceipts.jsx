@@ -63,7 +63,7 @@ export function MReceipts() {
   const total = list.reduce((s, r) => s + Number(r.amount || 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-24">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-24">
       <SubHeader title="Receipts" subtitle={rows ? `${list.length} receipts · ${money(total)}` : ""} />
       <div className="px-4 py-3 bg-white border-b border-slate-100 space-y-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search receipt no, name, phone…" />
@@ -172,11 +172,11 @@ export function MReceiptForm() {
     } catch (e) { toast.error(e.message); } finally { setSaving(false); }
   };
 
-  if (!can("receipts", "create")) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="New Receipt" /><div className="p-8 text-center text-slate-500">You do not have permission to create receipts.</div></div>;
+  if (!can("receipts", "create")) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="New Receipt" /><div className="p-8 text-center text-slate-500">You do not have permission to create receipts.</div></div>;
 
   if (created) {
     return (
-      <div className="min-h-screen bg-[#F3F6FB]">
+      <div data-screen="1" className="min-h-screen bg-[#F3F6FB]">
         <SubHeader title="Receipt created" onBack={() => nav("/m/receipts", { replace: true })} />
         <div className="px-4 pt-8 text-center">
           <div className="w-20 h-20 mx-auto rounded-full bg-emerald-50 grid place-items-center"><Check className="w-10 h-10 text-emerald-600" /></div>
@@ -190,7 +190,7 @@ export function MReceiptForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-[calc(96px+env(safe-area-inset-bottom))]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-[calc(96px+env(safe-area-inset-bottom))]">
       <SubHeader title="New Receipt" subtitle="Generate payment receipt" />
       <div className="px-4 pt-4 space-y-3">
         <Card className="p-4 space-y-4">

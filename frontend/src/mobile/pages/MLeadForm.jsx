@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronLeft, User, Phone, MapPin, ClipboardList, CalendarClock, ChevronDown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { createLead, updateLead, checkLeadPhone, fetchLeadById } from "@/services/leadService";
 import { fetchProfiles } from "@/services/profileService";
 import { LEAD_SOURCES, PROJECT_TYPES, PROPERTY_TYPES, LEAD_PRIORITIES } from "@/utils/format";
-import { SubHeader, Card, Field, inputCls, textareaCls, Btn, BottomSheet, Spinner, todayIST, phoneDigits } from "@/mobile/ui";
-import { cn } from "@/lib/utils";
+import { BottomSheet, Btn, todayIST, phoneDigits } from "@/mobile/ui";
 
 const EMPTY = {
   name: "", phone: "", phone_secondary: "", source: "", location: "", area: "", pincode: "",
@@ -16,6 +15,42 @@ const EMPTY = {
   next_followup_date: "", reminder_note: "", assigned_to: "",
 };
 const SEG_TEXT = { Active: "Active Leads", Unassigned: "Unassigned Leads", Lost: "Lost Leads", Customer: "Customer" };
+
+// New / Edit Lead — redesigned for phones (v1.1.2). Same drawing approach that fixed
+// the iPhone home-screen app going blank: own fixed scroll panel, inline styles,
+// plain bordered sections, no blur, shadows or animations.
+const C = { blue: "#0F5BD7", dark: "#0A2E6B", orange: "#FF8A00", text: "#0f172a", sub: "#64748b", line: "#e2e8f0", bg: "#F3F6FB" };
+const input = { width: "100%", height: 50, padding: "0 14px", borderRadius: 12, border: `1px solid ${C.line}`, background: "#fff", fontSize: 16, color: C.text, outline: "none", boxSizing: "border-box" };
+const area = { ...input, height: "auto", minHeight: 92, padding: "12px 14px", resize: "vertical", fontFamily: "inherit" };
+const chip = (on) => ({ height: 38, padding: "0 14px", borderRadius: 999, fontSize: 14, fontWeight: 600, border: `1px solid ${on ? C.blue : C.line}`, background: on ? C.blue : "#fff", color: on ? "#fff" : "#475569" });
+const Label = ({ children, req }) => <div style={{ fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 6 }}>{children}{req && <span style={{ color: "#e11d48" }}> *</span>}</div>;
+const Row = ({ children, gap = 14 }) => <div style={{ display: "flex", flexDirection: "column", gap }}>{children}</div>;
+const Section = ({ icon: Icon, title, children }) => (
+  <div style={{ background: "#fff", border: "1px solid #e8edf5", borderRadius: 16, padding: 16, marginTop: 12 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+      <span style={{ width: 30, height: 30, borderRadius: 9, background: "#eff6ff", color: C.blue, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon size={16} /></span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{title}</span>
+    </div>
+    <Row>{children}</Row>
+  </div>
+);
+const Shell = ({ title, subtitle, onBack, children, footer }) => (
+  <div style={{ position: "fixed", inset: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: C.bg, zIndex: 1 }}>
+    <div style={{ background: "#fff", borderBottom: "1px solid #eef2f7", paddingTop: "env(safe-area-inset-top)" }}>
+      <div style={{ height: 56, display: "flex", alignItems: "center", gap: 4, padding: "0 8px" }}>
+        <button type="button" onClick={onBack} aria-label="Back" style={{ width: 40, height: 40, border: 0, background: "transparent", display: "flex", alignItems: "center", justifyContent: "center" }}><ChevronLeft size={24} color={C.text} /></button>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>{title}</div>
+          {subtitle && <div style={{ fontSize: 12, color: C.sub, marginTop: -1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{subtitle}</div>}
+        </div>
+      </div>
+    </div>
+    <div style={{ padding: "4px 16px calc(110px + env(safe-area-inset-bottom))" }}>{children}</div>
+    {footer && (
+      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, background: "#fff", borderTop: "1px solid #eef2f7", padding: "12px 16px calc(12px + env(safe-area-inset-bottom))", zIndex: 2 }}>{footer}</div>
+    )}
+  </div>
+);
 
 export default function MLeadForm() {
   const { id } = useParams();
@@ -87,87 +122,98 @@ export default function MLeadForm() {
     } finally { setSaving(false); }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title={isEdit ? "Edit Lead" : "New Lead"} /><div className="py-20 grid place-items-center"><Spinner /></div></div>;
-  if (!allowed) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Lead" /><div className="p-8 text-center text-slate-500">You do not have permission to {isEdit ? "edit" : "create"} leads.</div></div>;
+  const title = isEdit ? "Edit Lead" : "Add New Lead";
+  if (loading) return <Shell title={title} onBack={() => nav(-1)}><div style={{ padding: 40, textAlign: "center", color: C.sub }}>Loading…</div></Shell>;
+  if (!allowed) return <Shell title="Lead" onBack={() => nav(-1)}><div style={{ padding: 32, textAlign: "center", color: C.sub }}>You do not have permission to {isEdit ? "edit" : "create"} leads.</div></Shell>;
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-[calc(96px+env(safe-area-inset-bottom))]">
-      <SubHeader title={isEdit ? "Edit Lead" : "Add New Lead"} subtitle={isEdit ? v.name : "New business enquiry"} />
-      <div className="px-4 pt-4 space-y-3">
-        <Card className="p-4 space-y-4">
-          <Field label="Full name" required><input className={inputCls} value={v.name} onChange={set("name")} placeholder="Customer name" autoCapitalize="words" /></Field>
-          <Field label="Phone number" required><input className={inputCls} value={v.phone} onChange={set("phone")} inputMode="tel" type="tel" placeholder="10-digit mobile" /></Field>
-          <Field label="Lead source" required>
-            <div className="flex flex-wrap gap-2">
-              {LEAD_SOURCES.map((s) => (
-                <button key={s} type="button" onClick={() => setV((x) => ({ ...x, source: s }))}
-                  className={cn("h-9 px-3.5 rounded-full text-[13px] font-semibold border", v.source === s ? "bg-[#0F5BD7] text-white border-[#0F5BD7]" : "bg-white text-slate-600 border-slate-200")}>{s}</button>
-              ))}
-            </div>
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Area"><input className={inputCls} value={v.area} onChange={set("area")} placeholder="e.g. New Town" /></Field>
-            <Field label="City"><input className={inputCls} value={v.location} onChange={set("location")} placeholder="e.g. Kolkata" /></Field>
+    <Shell title={title} subtitle={isEdit ? v.name : "New business enquiry"} onBack={() => nav(-1)}
+      footer={
+        <button type="button" disabled={saving} onClick={() => save(false)}
+          style={{ width: "100%", height: 52, borderRadius: 14, border: 0, background: saving ? "#93b4ee" : C.blue, color: "#fff", fontSize: 16, fontWeight: 700 }}>
+          {saving ? "Saving…" : isEdit ? "Save changes" : "Save Lead"}
+        </button>
+      }>
+      <Section icon={User} title="Customer">
+        <div><Label req>Full name</Label><input style={input} value={v.name} onChange={set("name")} placeholder="Customer name (NO NAME if unknown)" autoCapitalize="words" /></div>
+        <div><Label req>Phone number</Label>
+          <div style={{ position: "relative" }}>
+            <Phone size={18} color="#94a3b8" style={{ position: "absolute", left: 14, top: 16 }} />
+            <input style={{ ...input, paddingLeft: 42 }} value={v.phone} onChange={set("phone")} inputMode="tel" type="tel" placeholder="10-digit mobile" />
           </div>
-          <Field label="Requirement"><textarea className={textareaCls} value={v.requirement} onChange={set("requirement")} placeholder="Modular kitchen, 3 bedrooms, false ceiling…" /></Field>
-          <Field label="Priority">
-            <div className="flex gap-2">
-              {LEAD_PRIORITIES.map((p) => (
-                <button key={p.key} type="button" onClick={() => setV((x) => ({ ...x, priority: x.priority === p.key ? "" : p.key }))}
-                  className={cn("flex-1 h-10 rounded-xl text-[13px] font-semibold border", v.priority === p.key ? "bg-[#0F5BD7] text-white border-[#0F5BD7]" : "bg-white text-slate-600 border-slate-200")}>{p.label}</button>
-              ))}
-            </div>
-          </Field>
-          <Field label="Next follow-up"><input type="date" min={isEdit ? undefined : todayIST()} className={inputCls} value={v.next_followup_date} onChange={set("next_followup_date")} /></Field>
-        </Card>
+        </div>
+        <div><Label req>Lead source</Label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {LEAD_SOURCES.map((s) => <button key={s} type="button" style={chip(v.source === s)} onClick={() => setV((x) => ({ ...x, source: s }))}>{s}</button>)}
+          </div>
+        </div>
+      </Section>
 
-        {!more ? (
-          <button onClick={() => setMore(true)} className="w-full h-11 text-[14px] font-semibold text-[#0F5BD7]">+ More details (budget, property, pincode…)</button>
-        ) : (
-          <Card className="p-4 space-y-4">
-            <Field label="Additional phone"><input className={inputCls} value={v.phone_secondary} onChange={set("phone_secondary")} inputMode="tel" type="tel" /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Project type"><select className={inputCls} value={v.project_type} onChange={set("project_type")}><option value="">Select</option>{PROJECT_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
-              <Field label="Property type"><select className={inputCls} value={v.property_type} onChange={set("property_type")}><option value="">Select</option>{PROPERTY_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Area (sq ft)"><input className={inputCls} value={v.area_sqft} onChange={set("area_sqft")} inputMode="numeric" type="number" /></Field>
-              <Field label="Budget (₹)"><input className={inputCls} value={v.budget} onChange={set("budget")} inputMode="numeric" type="number" /></Field>
-            </div>
-            <Field label="Pincode"><input className={inputCls} value={v.pincode} onChange={set("pincode")} inputMode="numeric" maxLength={10} /></Field>
-            <Field label="Reminder note"><textarea className={textareaCls} value={v.reminder_note} onChange={set("reminder_note")} /></Field>
-            {isAdmin && (
-              <Field label="Assign to">
-                <select className={inputCls} value={v.assigned_to || ""} onChange={set("assigned_to")}>
-                  <option value="">Unassigned</option>
-                  {profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
-                </select>
-              </Field>
-            )}
-          </Card>
-        )}
-      </div>
+      <Section icon={MapPin} title="Location">
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div><Label>Area</Label><input style={input} value={v.area} onChange={set("area")} placeholder="e.g. New Town" /></div>
+          <div><Label>City</Label><input style={input} value={v.location} onChange={set("location")} placeholder="e.g. Kolkata" /></div>
+        </div>
+      </Section>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-        <Btn className="w-full" disabled={saving} onClick={() => save(false)}>{saving ? "Saving…" : isEdit ? "Save changes" : "Save Lead"}</Btn>
-      </div>
+      <Section icon={ClipboardList} title="Requirement">
+        <div><Label>What does the customer want?</Label><textarea style={area} value={v.requirement} onChange={set("requirement")} placeholder="Modular kitchen, 3 bedrooms, false ceiling…" /></div>
+        <div><Label>Priority</Label>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${LEAD_PRIORITIES.length}, 1fr)`, gap: 8 }}>
+            {LEAD_PRIORITIES.map((p) => <button key={p.key} type="button" style={{ ...chip(v.priority === p.key), borderRadius: 12 }} onClick={() => setV((x) => ({ ...x, priority: x.priority === p.key ? "" : p.key }))}>{p.label}</button>)}
+          </div>
+        </div>
+      </Section>
+
+      <Section icon={CalendarClock} title="Follow-up">
+        <div><Label>Next follow-up date</Label><input type="date" style={input} min={isEdit ? undefined : todayIST()} value={v.next_followup_date} onChange={set("next_followup_date")} /></div>
+        <div><Label>Reminder note</Label><input style={input} value={v.reminder_note} onChange={set("reminder_note")} placeholder="e.g. Call after 6 pm" /></div>
+      </Section>
+
+      <button type="button" onClick={() => setMore((m) => !m)}
+        style={{ width: "100%", height: 48, marginTop: 12, borderRadius: 12, border: `1px dashed #bfdbfe`, background: "#fff", color: C.blue, fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+        {more ? "Hide extra details" : "More details (budget, property, pincode…)"}
+        <ChevronDown size={16} style={{ transform: more ? "rotate(180deg)" : "none" }} />
+      </button>
+      {more && (
+        <Section icon={ClipboardList} title="More details">
+          <div><Label>Additional phone</Label><input style={input} value={v.phone_secondary} onChange={set("phone_secondary")} inputMode="tel" type="tel" /></div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div><Label>Project type</Label><select style={input} value={v.project_type} onChange={set("project_type")}><option value="">Select</option>{PROJECT_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div><Label>Property type</Label><select style={input} value={v.property_type} onChange={set("property_type")}><option value="">Select</option>{PROPERTY_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div><Label>Area (sq ft)</Label><input style={input} value={v.area_sqft} onChange={set("area_sqft")} inputMode="numeric" type="number" /></div>
+            <div><Label>Budget (₹)</Label><input style={input} value={v.budget} onChange={set("budget")} inputMode="numeric" type="number" /></div>
+          </div>
+          <div><Label>Pincode</Label><input style={input} value={v.pincode} onChange={set("pincode")} inputMode="numeric" maxLength={10} /></div>
+          {isAdmin && (
+            <div><Label>Assign to</Label>
+              <select style={input} value={v.assigned_to || ""} onChange={set("assigned_to")}>
+                <option value="">Unassigned</option>
+                {profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+              </select>
+            </div>
+          )}
+        </Section>
+      )}
 
       <BottomSheet open={Boolean(dup)} onClose={() => setDup(null)} title="This phone number is already saved"
         footer={isAdmin
-          ? <div className="flex gap-2"><Btn variant="ghost" className="flex-1" onClick={() => setDup(null)}>Don't save</Btn><Btn variant="orange" className="flex-1" onClick={() => { setDup(null); save(true); }}>Save anyway</Btn></div>
+          ? <div style={{ display: "flex", gap: 8 }}><Btn variant="ghost" className="flex-1" onClick={() => setDup(null)}>Don't save</Btn><Btn variant="orange" className="flex-1" onClick={() => { setDup(null); save(true); }}>Save anyway</Btn></div>
           : <Btn className="w-full" onClick={() => setDup(null)}>OK</Btn>}>
-        <div className="space-y-2.5">
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {(dup || []).map((m) => (
-            <div key={m.id} className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
-              <div className="font-semibold text-slate-900">{m.name || "NO NAME"}</div>
-              <div className="text-[13px] text-slate-600 mt-0.5">{SEG_TEXT[m.segment] || m.segment}{m.owner ? ` · ${m.owner}` : ""}</div>
+            <div key={m.id} style={{ border: "1px solid #fde68a", background: "#fffbeb", borderRadius: 12, padding: "12px 14px" }}>
+              <div style={{ fontWeight: 600, color: C.text }}>{m.name || "NO NAME"}</div>
+              <div style={{ fontSize: 13, color: "#475569", marginTop: 2 }}>{SEG_TEXT[m.segment] || m.segment}{m.owner ? ` · ${m.owner}` : ""}</div>
             </div>
           ))}
           {isAdmin
-            ? <div className="text-[13px] text-slate-500">As Admin you can still save it if this number really belongs to a different customer.</div>
-            : <div className="flex gap-2 text-[14px] font-medium text-rose-700"><AlertTriangle className="w-5 h-5 shrink-0" />This lead cannot be saved again. Please inform Admin — Admin will decide.</div>}
+            ? <div style={{ fontSize: 13, color: C.sub }}>As Admin you can still save it if this number really belongs to a different customer.</div>
+            : <div style={{ display: "flex", gap: 8, fontSize: 14, fontWeight: 500, color: "#be123c" }}><AlertTriangle size={20} style={{ flexShrink: 0 }} />This lead cannot be saved again. Please inform Admin — Admin will decide.</div>}
         </div>
       </BottomSheet>
-    </div>
+    </Shell>
   );
 }

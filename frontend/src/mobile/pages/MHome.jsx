@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, CalendarDays, Users, AlarmClock, AlertTriangle, Inbox, UserPlus, ChevronRight, Phone, MapPin, Zap, RefreshCw, ReceiptText, UserCheck, Hammer, Calculator } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -27,6 +27,19 @@ export default function MHome() {
   const [queue, setQueue] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [perm, setPerm] = useState(pushPermission());
+  const taps = useRef([]);
+  const toggleDebug = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 3000), now];
+    if (taps.current.length < 5) return;
+    taps.current = [];
+    try {
+      const on = window.localStorage.getItem("m_debug") === "1";
+      window.localStorage.setItem("m_debug", on ? "0" : "1");
+      toast.info(on ? "Diagnostics off" : "Diagnostics on");
+      setTimeout(() => window.location.reload(), 600);
+    } catch (_) { /* ignore */ }
+  };
   const turnOnPush = async () => {
     try { await enablePush(); toast.success("Notifications are on for this phone"); } catch (e) { toast.error(e.message); }
     setPerm(pushPermission());
@@ -69,7 +82,7 @@ export default function MHome() {
       {/* Header */}
       <div className="bg-white pt-[env(safe-area-inset-top)]">
         <div className="h-16 px-4 flex items-center gap-3">
-          <img src="/m-icons/logo-96.png" alt="" className="w-10 h-10" />
+          <img src="/m-icons/logo-96.png" alt="" className="w-10 h-10" onClick={toggleDebug} />
           <div className="flex-1 leading-tight">
             <div className="font-extrabold text-[#0A2E6B] tracking-tight">SANKALP</div>
             <div className="text-[11px] font-bold text-[#FF8A00] tracking-[0.25em] -mt-0.5">BMS</div>

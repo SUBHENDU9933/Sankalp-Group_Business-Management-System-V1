@@ -232,6 +232,9 @@ export const moneyShort = (n) => {
 export class ScreenErrorBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) {
+    try { (window.__mErrors = window.__mErrors || []).push(`boundary: ${error?.message} | ${String(info?.componentStack || "").split("\n").slice(1, 3).join(" ")}`); } catch (_) { /* ignore */ }
+  }
   componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null }); }
   render() {
     if (!this.state.error) return this.props.children;

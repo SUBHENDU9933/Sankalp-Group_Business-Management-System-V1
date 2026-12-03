@@ -73,10 +73,11 @@ export default function MMore() {
 
   return (
     <div>
-      <div className="bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] pt-[calc(20px+env(safe-area-inset-top))] pb-16 px-5 text-white">
+      {/* No overlapping layout here: iPhone Safari can hide content that overlaps the header. */}
+      <div className="bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] pt-[calc(20px+env(safe-area-inset-top))] pb-5 px-5 text-white">
         <div className="text-[22px] font-bold">More</div>
       </div>
-      <div className="px-4 -mt-12 space-y-4 pb-6">
+      <div className="relative px-4 pt-4 space-y-4 pb-6">
         <Card className="p-4 flex items-center gap-3.5">
           <Avatar name={profile?.full_name} className="w-14 h-14 text-base" />
           <div className="min-w-0">
@@ -111,7 +112,7 @@ export default function MMore() {
         <Card className="overflow-hidden divide-y divide-slate-100">
           <Row icon={BellRing} tone={perm === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-orange-50 text-orange-500"}
             label={perm === "granted" ? "Notifications are on" : "Turn on notifications"}
-            sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? "Blocked — allow in Chrome → Site settings → Notifications" : "Get reminders even when the app is closed"}
+            sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "Blocked — allow in iPhone Settings → Notifications → Sankalp BMS" : "Blocked — allow in Chrome → Site settings → Notifications") : "Get reminders even when the app is closed"}
             onClick={turnOnPush} />
           {!isStandalone() && (
             <Row icon={canInstall ? Download : Smartphone} tone="bg-blue-50 text-[#0F5BD7]" label="Install app on this phone" sub="Open Sankalp BMS from your home screen" onClick={install} />

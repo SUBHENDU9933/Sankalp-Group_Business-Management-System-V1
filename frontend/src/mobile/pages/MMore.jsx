@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone, UserCheck, Hammer, ReceiptText, Calculator, FileCheck2 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
+import { enablePush, disablePush, pushPermission } from "@/mobile/push";
+import { BellRing } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, Avatar } from "@/mobile/ui";
 
@@ -33,6 +35,11 @@ export default function MMore() {
     ["estimates", "Estimates", Calculator, "bg-orange-50 text-orange-500", "/m/estimates"],
     ["digital_approvals", "Approvals", FileCheck2, "bg-teal-50 text-teal-600", "/m/approvals"],
   ].filter(([r]) => can(r, "view"));
+  const [perm, setPerm] = useState(pushPermission());
+  const turnOnPush = async () => {
+    try { await enablePush(); setPerm(pushPermission()); toast.success("Notifications are on for this phone"); }
+    catch (e) { setPerm(pushPermission()); toast.error(e.message); }
+  };
   const [canInstall, setCanInstall] = useState(Boolean(window.__mInstallPrompt));
 
   useEffect(() => {
@@ -56,6 +63,7 @@ export default function MMore() {
 
   const logout = async () => {
     if (!window.confirm("Sign out of Sankalp BMS?")) return;
+    await disablePush();
     await signOut();
     nav("/m/login", { replace: true });
   };
@@ -98,6 +106,10 @@ export default function MMore() {
         )}
 
         <Card className="overflow-hidden divide-y divide-slate-100">
+          <Row icon={BellRing} tone={perm === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-orange-50 text-orange-500"}
+            label={perm === "granted" ? "Notifications are on" : "Turn on notifications"}
+            sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? "Blocked — allow in Chrome → Site settings → Notifications" : "Get reminders even when the app is closed"}
+            onClick={turnOnPush} />
           {!isStandalone() && (
             <Row icon={canInstall ? Download : Smartphone} tone="bg-blue-50 text-[#0F5BD7]" label="Install app on this phone" sub="Open Sankalp BMS from your home screen" onClick={install} />
           )}

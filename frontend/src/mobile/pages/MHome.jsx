@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, CalendarDays, Users, AlarmClock, AlertTriangle, Inbox, UserPlus, ChevronRight, Phone, MapPin, Zap, RefreshCw, ReceiptText, UserCheck, Hammer, Calculator } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
+import { enablePush, pushPermission } from "@/mobile/push";
+import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchLeadSegment } from "@/services/leadSegmentService";
 import { fetchSchedules } from "@/services/scheduleService";
@@ -24,6 +26,11 @@ export default function MHome() {
   const [meetings, setMeetings] = useState(null);
   const [queue, setQueue] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [perm, setPerm] = useState(pushPermission());
+  const turnOnPush = async () => {
+    try { await enablePush(); toast.success("Notifications are on for this phone"); } catch (e) { toast.error(e.message); }
+    setPerm(pushPermission());
+  };
 
   const load = useCallback(async () => {
     const today = todayIST();
@@ -90,6 +97,14 @@ export default function MHome() {
             <div className="mt-3 inline-flex items-center gap-1.5 text-xs bg-white/15 rounded-full px-3 py-1.5"><CalendarDays className="w-3.5 h-3.5" />{dateLabel}</div>
           </div>
         </div>
+
+        {perm === "default" && (
+          <div className="rounded-2xl bg-orange-50 border border-orange-100 p-4 flex items-center gap-3">
+            <Bell className="w-6 h-6 text-orange-500 shrink-0" />
+            <div className="flex-1 text-[13px] text-slate-700"><b className="text-slate-900">Turn on notifications</b><br />Get follow-up reminders even when the app is closed.</div>
+            <button onClick={turnOnPush} className="h-10 px-4 rounded-xl bg-[#FF8A00] text-white text-[13px] font-semibold">Turn on</button>
+          </div>
+        )}
 
         {/* Stat cards */}
         <div className="grid grid-cols-2 gap-3">

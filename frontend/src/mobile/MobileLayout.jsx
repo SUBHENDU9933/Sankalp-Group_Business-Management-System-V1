@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { unreadCount, markRead } from "@/services/notificationService";
 import { playEmergencySiren } from "@/utils/chime";
-import { Btn } from "@/mobile/ui";
+import { Btn, ScreenErrorBoundary } from "@/mobile/ui";
 import { syncPush } from "@/mobile/push";
 import { cn } from "@/lib/utils";
 
@@ -127,7 +127,7 @@ export default function MobileLayout() {
   return (
     <div className="m-app min-h-screen bg-[#F3F6FB] pb-[calc(76px+env(safe-area-inset-bottom))]">
       {!online && <div className="sticky top-0 z-50 bg-amber-500 text-white text-[13px] font-semibold text-center py-2 pt-[calc(8px+env(safe-area-inset-top))]">You are offline — showing last loaded data</div>}
-      <Outlet />
+      <ScreenErrorBoundary resetKey={loc.pathname}><Outlet /></ScreenErrorBoundary>
       {showFab && (
         <button onClick={() => nav("/m/leads/new")} aria-label="New lead"
           className="fixed right-5 z-40 bottom-[calc(88px+env(safe-area-inset-bottom))] w-14 h-14 rounded-full bg-[#0F5BD7] text-white grid place-items-center shadow-[0_8px_20px_rgba(15,91,215,0.45)] active:scale-95 transition-transform">

@@ -1,6 +1,6 @@
 // Shared building blocks for the mobile app (/m). Mobile-only: nothing here is
 // used by the desktop web app.
-import { useEffect } from "react";
+import { Component, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { LEAD_STATUSES } from "@/utils/format";
@@ -227,3 +227,22 @@ export const moneyShort = (n) => {
   if (Math.abs(v) >= 1e5) return `₹${(v / 1e5).toFixed(v % 1e5 ? 2 : 0).replace(/\.?0+$/, "")} L`;
   return money(v);
 };
+
+// If a mobile screen crashes, show what went wrong (and a reload button) instead of a blank page.
+export class ScreenErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null }); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="m-app min-h-screen bg-[#F3F6FB] p-6 pt-[calc(40px+env(safe-area-inset-top))] text-center">
+        <div className="text-lg font-bold text-slate-900">Something went wrong on this screen</div>
+        <div className="mt-3 text-[13px] text-rose-700 bg-rose-50 rounded-xl p-3 text-left break-words">{String(this.state.error?.message || this.state.error)}</div>
+        <div className="mt-2 text-[11px] text-slate-400">Please send a screenshot of this to Admin.</div>
+        <button onClick={() => window.location.reload()} className="mt-5 h-12 px-6 rounded-xl bg-[#0F5BD7] text-white font-semibold">Reload</button>
+      </div>
+    );
+  }
+}
+

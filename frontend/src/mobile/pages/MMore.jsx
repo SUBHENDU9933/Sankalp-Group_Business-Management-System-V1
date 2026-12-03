@@ -73,11 +73,11 @@ export default function MMore() {
 
   return (
     <div>
-      {/* No overlapping layout here: iPhone Safari can hide content that overlaps the header. */}
-      <div className="bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] pt-[calc(20px+env(safe-area-inset-top))] pb-5 px-5 text-white">
-        <div className="text-[22px] font-bold">More</div>
+      {/* Same plain header as the other tabs (the gradient header misbehaved in the installed iPhone app). */}
+      <div className="bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
+        <div className="px-4 pt-3 pb-3 text-[22px] font-bold text-slate-900">More</div>
       </div>
-      <div className="relative px-4 pt-4 space-y-4 pb-6">
+      <div className="px-4 pt-4 space-y-4 pb-6">
         <Card className="p-4 flex items-center gap-3.5">
           <Avatar name={profile?.full_name} className="w-14 h-14 text-base" />
           <div className="min-w-0">

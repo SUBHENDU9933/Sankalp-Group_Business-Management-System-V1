@@ -1,0 +1,9 @@
+-- Applied to production on 2026-12-03 as migration "mobile_push_subscriptions_v1".
+-- Adds: public.push_subscriptions (+RLS), public.save_push_subscription(), public.get_push_config()
+-- (service_role only), private.push_on_notification() + trigger trg_push_on_notification on
+-- public.notifications (fire-and-forget pg_net call to the send-push Edge Function; never blocks inserts).
+-- Secrets (Supabase Vault): push_internal_token, vapid_public_key, vapid_private_key.
+-- Rollback: drop trigger trg_push_on_notification on public.notifications;
+--           drop function private.push_on_notification(), public.get_push_config(text),
+--                         public.save_push_subscription(text,text,text,text);
+--           drop table public.push_subscriptions;

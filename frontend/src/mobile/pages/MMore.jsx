@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone, UserCheck, Hammer, ReceiptText, Calculator, FileCheck2 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
+import { enablePush, disablePush, pushPermission } from "@/mobile/push";
+import { BellRing } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, Avatar } from "@/mobile/ui";
 
@@ -33,6 +35,11 @@ export default function MMore() {
     ["estimates", "Estimates", Calculator, "bg-orange-50 text-orange-500", "/m/estimates"],
     ["digital_approvals", "Approvals", FileCheck2, "bg-teal-50 text-teal-600", "/m/approvals"],
   ].filter(([r]) => can(r, "view"));
+  const [perm, setPerm] = useState(pushPermission());
+  const turnOnPush = async () => {
+    try { await enablePush(); setPerm(pushPermission()); toast.success("Notifications are on for this phone"); }
+    catch (e) { setPerm(pushPermission()); toast.error(e.message); }
+  };
   const [canInstall, setCanInstall] = useState(Boolean(window.__mInstallPrompt));
 
   useEffect(() => {
@@ -44,7 +51,10 @@ export default function MMore() {
   const install = async () => {
     const p = window.__mInstallPrompt;
     if (!p) {
-      toast.info("Open Chrome's ⋮ menu and tap “Add to Home screen” / “Install app”.");
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      toast.info(ios
+        ? "iPhone: tap the Share button (□↑) at the bottom of Safari, then “Add to Home Screen”."
+        : "Open Chrome's ⋮ menu and tap “Add to Home screen” / “Install app”.", { duration: 8000 });
       return;
     }
     p.prompt();
@@ -56,16 +66,18 @@ export default function MMore() {
 
   const logout = async () => {
     if (!window.confirm("Sign out of Sankalp BMS?")) return;
+    await disablePush();
     await signOut();
     nav("/m/login", { replace: true });
   };
 
   return (
     <div>
-      <div className="bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] pt-[calc(20px+env(safe-area-inset-top))] pb-16 px-5 text-white">
+      {/* No overlapping layout here: iPhone Safari can hide content that overlaps the header. */}
+      <div className="bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] pt-[calc(20px+env(safe-area-inset-top))] pb-5 px-5 text-white">
         <div className="text-[22px] font-bold">More</div>
       </div>
-      <div className="px-4 -mt-12 space-y-4 pb-6">
+      <div className="relative px-4 pt-4 space-y-4 pb-6">
         <Card className="p-4 flex items-center gap-3.5">
           <Avatar name={profile?.full_name} className="w-14 h-14 text-base" />
           <div className="min-w-0">
@@ -98,6 +110,10 @@ export default function MMore() {
         )}
 
         <Card className="overflow-hidden divide-y divide-slate-100">
+          <Row icon={BellRing} tone={perm === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-orange-50 text-orange-500"}
+            label={perm === "granted" ? "Notifications are on" : "Turn on notifications"}
+            sub={perm === "granted" ? "Alerts reach this phone even when the app is closed" : perm === "denied" ? (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "Blocked — allow in iPhone Settings → Notifications → Sankalp BMS" : "Blocked — allow in Chrome → Site settings → Notifications") : "Get reminders even when the app is closed"}
+            onClick={turnOnPush} />
           {!isStandalone() && (
             <Row icon={canInstall ? Download : Smartphone} tone="bg-blue-50 text-[#0F5BD7]" label="Install app on this phone" sub="Open Sankalp BMS from your home screen" onClick={install} />
           )}

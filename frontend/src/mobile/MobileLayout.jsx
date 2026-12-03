@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { unreadCount, markRead } from "@/services/notificationService";
 import { playEmergencySiren } from "@/utils/chime";
 import { Btn } from "@/mobile/ui";
+import { syncPush } from "@/mobile/push";
 import { cn } from "@/lib/utils";
 
 // ---- Alerts: unread count + the siren popup, active on every mobile screen ----
@@ -36,6 +37,7 @@ export function MobileAlertsHost({ children }) {
   useEffect(() => {
     if (!user) return undefined;
     refreshUnread();
+    syncPush();
     const onVisible = () => { if (document.visibilityState === "visible") refreshUnread(); };
     document.addEventListener("visibilitychange", onVisible);
     const ch = supabase

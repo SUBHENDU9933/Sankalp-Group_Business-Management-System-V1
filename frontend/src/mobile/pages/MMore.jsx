@@ -51,7 +51,10 @@ export default function MMore() {
   const install = async () => {
     const p = window.__mInstallPrompt;
     if (!p) {
-      toast.info("Open Chrome's ⋮ menu and tap “Add to Home screen” / “Install app”.");
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      toast.info(ios
+        ? "iPhone: tap the Share button (□↑) at the bottom of Safari, then “Add to Home Screen”."
+        : "Open Chrome's ⋮ menu and tap “Add to Home screen” / “Install app”.", { duration: 8000 });
       return;
     }
     p.prompt();

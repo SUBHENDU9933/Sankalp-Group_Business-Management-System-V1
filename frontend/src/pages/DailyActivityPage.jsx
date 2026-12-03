@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip, ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Clock, Search, X, ExternalLink } from "lucide-react";
 import { fetchDailyActivity } from "@/services/auditService";
@@ -53,6 +54,8 @@ const dayOf = (t) => new Date(t).toLocaleDateString("en-IN", { timeZone: "Asia/K
 const dayKey = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 export default function DailyActivityPage() {
+  // Admin sees everyone (filter by user); RM / RE see only their own work (enforced in the database too).
+  const { isAdmin } = useAuth();
   const today = ymd(ist());
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -66,8 +69,9 @@ export default function DailyActivityPage() {
   const [leadOpen, setLeadOpen] = useState(false);
 
   useEffect(() => {
+    if (!isAdmin) return;
     supabase.from("profiles").select("id, full_name, email, role, is_active").order("full_name").then(({ data }) => setProfiles(data || []));
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     let alive = true;
@@ -127,7 +131,7 @@ export default function DailyActivityPage() {
 
   return (
     <div data-testid="daily-activity-page">
-      <PageHeader subtitle="Admin · what each team member did" title="Daily Activity" />
+      <PageHeader subtitle={isAdmin ? "Admin · what each team member did" : "Your own work — calls, follow-ups, notes and more"} title={isAdmin ? "Daily Activity" : "My Daily Activity"} />
       <PageBody>
         {/* Filters */}
         <div className="bg-white border border-stone-200 p-3 flex flex-wrap items-end gap-3">
@@ -145,7 +149,7 @@ export default function DailyActivityPage() {
             <div className="text-[10px] tracking-[0.15em] uppercase font-semibold text-stone-500">To</div>
             <Input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="rounded-none h-8 text-xs w-[140px]" data-testid="activity-to" />
           </div>
-          <div className="min-w-[180px]">
+          {isAdmin && <div className="min-w-[180px]">
             <div className="text-[10px] tracking-[0.15em] uppercase font-semibold text-stone-500">User</div>
             <Select value={userId} onValueChange={setUserId}>
               <SelectTrigger className="rounded-none h-8 text-xs" data-testid="activity-user"><SelectValue /></SelectTrigger>
@@ -154,7 +158,7 @@ export default function DailyActivityPage() {
                 {profiles.filter((p) => p.is_active !== false).map((p) => <SelectItem key={p.id} value={p.id}>{p.full_name || p.email}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </div>}
           <div className="ml-auto text-xs text-stone-500">{rangeLabel} · up to 31 days</div>
         </div>
 

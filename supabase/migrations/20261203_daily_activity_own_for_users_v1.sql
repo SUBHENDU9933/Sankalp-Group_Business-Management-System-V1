@@ -1,0 +1,6 @@
+-- Applied to production 2026-12-03 as migration "daily_activity_own_for_users_v1".
+-- get_daily_activity(p_from, p_to, p_user): the "Admin only" check was replaced with:
+--   if auth.uid() is null then raise exception 'Authentication required'; end if;
+--   if not public.is_admin() then p_user := auth.uid(); end if;   -- RM / RE see only their own activity
+-- Rest of the function body unchanged. Rollback: put back
+--   if not public.is_admin() then raise exception 'Admin only'; end if;

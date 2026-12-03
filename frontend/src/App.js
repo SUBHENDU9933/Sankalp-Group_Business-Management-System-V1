@@ -105,7 +105,7 @@ function App() {
             <Route path="/team" element={<AdminOnly><TeamPage /></AdminOnly>} />
             <Route path="/approvals" element={<Navigate to="/trash?view=requests" replace />} />
             <Route path="/agreement-templates" element={<AdminOnly><AgreementTemplatesPage /></AdminOnly>} />
-            <Route path="/daily-activity" element={<AdminOnly><DailyActivityPage /></AdminOnly>} />
+            <Route path="/daily-activity" element={<DailyActivityPage />} />
             <Route path="/audit-log" element={<AdminOnly><AuditLogPage /></AdminOnly>} />
             <Route path="/admin-notify" element={<SuperAdminOnly><AdminNotifyPage /></SuperAdminOnly>} />
             <Route path="/admin/calendar-settings" element={<AdminOnly><AdminCalendarSettingsPage /></AdminOnly>} />

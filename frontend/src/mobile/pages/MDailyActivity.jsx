@@ -10,6 +10,7 @@ import {
   ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Activity, Clock,
 } from "lucide-react";
 import { fetchDailyActivity } from "@/services/auditService";
+import { useAuth } from "@/contexts/AuthContext";
 import { todayIST, fmtTime, fmtDate } from "@/mobile/ui";
 
 // kind → [label, icon, colour, soft background]
@@ -56,6 +57,8 @@ const SectionTitle = ({ children, right }) => (
 
 export default function MDailyActivity() {
   const nav = useNavigate();
+  // Admin: whole team + filter by person. RM / RE: only their own work (the database enforces this too).
+  const { isAdmin } = useAuth();
   const today = todayIST();
   const [range, setRange] = useState("today");
   const [data, setData] = useState(null);
@@ -98,7 +101,7 @@ export default function MDailyActivity() {
             <ChevronLeft size={24} color="#0f172a" />
           </button>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 700, color: "#0f172a" }}>Daily Activity</div>
+            <div style={{ fontSize: 17, fontWeight: 700, color: "#0f172a" }}>{isAdmin ? "Daily Activity" : "My Daily Activity"}</div>
             <div style={{ fontSize: 12, color: "#64748b", marginTop: -1 }}>{rangeLabel}</div>
           </div>
         </div>
@@ -116,14 +119,14 @@ export default function MDailyActivity() {
           <>
             {/* Summary */}
             <div style={{ marginTop: 16, borderRadius: 16, background: "#0F5BD7", color: "#fff", padding: 16 }}>
-              <div style={{ fontSize: 13, opacity: 0.85 }}>{selected ? selected.name : "Whole team"} · {range === "today" ? "today" : range === "yesterday" ? "yesterday" : "last 7 days"}</div>
+              <div style={{ fontSize: 13, opacity: 0.85 }}>{!isAdmin ? "Your work" : selected ? selected.name : "Whole team"} · {range === "today" ? "today" : range === "yesterday" ? "yesterday" : "last 7 days"}</div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
                 <span style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}>{selected ? selected.total : total}</span>
                 <span style={{ fontSize: 14, opacity: 0.9 }}>actions</span>
               </div>
               <div style={{ width: 40, height: 4, borderRadius: 2, background: "#FF8A00", margin: "10px 0" }} />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-                {[["Calls", selected ? selected.counts?.call : sumKind("call")], ["Follow-ups", selected ? selected.counts?.followup : sumKind("followup")], ["New leads", selected ? selected.counts?.lead_new : sumKind("lead_new")], ["People", selected ? 1 : users.length]].map(([l, v]) => (
+                {[["Calls", selected ? selected.counts?.call : sumKind("call")], ["Follow-ups", selected ? selected.counts?.followup : sumKind("followup")], ["New leads", selected ? selected.counts?.lead_new : sumKind("lead_new")], isAdmin ? ["People", selected ? 1 : users.length] : ["Notes", sumKind("note")]].map(([l, v]) => (
                   <div key={l} style={{ background: "rgba(255,255,255,0.14)", borderRadius: 10, padding: "8px 6px", textAlign: "center" }}>
                     <div style={{ fontSize: 18, fontWeight: 700 }}>{v || 0}</div>
                     <div style={{ fontSize: 11, opacity: 0.85 }}>{l}</div>
@@ -132,7 +135,8 @@ export default function MDailyActivity() {
               </div>
             </div>
 
-            {/* Team */}
+            {/* Team (Admin only — others see just their own totals above and the list below) */}
+            {isAdmin && <>
             <SectionTitle right={userId !== "all" && <button type="button" onClick={() => setUserId("all")} style={{ border: 0, background: "transparent", color: "#0F5BD7", fontSize: 13, fontWeight: 600 }}>Show everyone</button>}>
               Team ({users.length})
             </SectionTitle>
@@ -176,6 +180,15 @@ export default function MDailyActivity() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            </>}
+            {!isAdmin && users.length === 0 && (
+              <div style={{ ...box, marginTop: 16, padding: 28, textAlign: "center" }}>
+                <Activity size={28} color="#0F5BD7" />
+                <div style={{ fontWeight: 600, color: "#1e293b", marginTop: 8 }}>No activity yet</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Your calls, follow-ups and notes will show here</div>
               </div>
             )}
 

@@ -138,13 +138,6 @@ const Can = ({ resource, action = "view", children }) => {
   return children;
 };
 
-const AdminOnly = ({ children }) => {
-  const { profile, isAdmin } = useAuth();
-  if (!profile) return <Loading />;
-  if (!isAdmin) return <Navigate to="/m/" replace />;
-  return children;
-};
-
 export default function MobileApp() {
   usePwaHead();
   const { session, loading } = useAuth();
@@ -179,7 +172,7 @@ export default function MobileApp() {
         <Route path="receipts/new" element={<Can resource="receipts" action="create"><MReceiptForm /></Can>} />
         <Route path="estimates" element={<Can resource="estimates"><MEstimates /></Can>} />
         <Route path="approvals" element={<Can resource="digital_approvals"><MApprovals /></Can>} />
-        <Route path="daily-activity" element={<AdminOnly><MDailyActivity /></AdminOnly>} />
+        <Route path="daily-activity" element={<MDailyActivity />} />
       </Route>
       <Route path="*" element={<Navigate to="/m/" replace />} />
     </Routes>

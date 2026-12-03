@@ -38,7 +38,7 @@ export default function MApprovals() {
   const copy = async (a) => { try { await navigator.clipboard.writeText(linkOf(a)); toast.success("Link copied"); } catch (_) { toast.info(linkOf(a)); } };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB]">
       <SubHeader title="Digital Approvals" subtitle={rows ? `${rows.length} approvals` : ""} />
       <div className="px-4 py-3 bg-white border-b border-slate-100 space-y-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search subject, customer, project…" />

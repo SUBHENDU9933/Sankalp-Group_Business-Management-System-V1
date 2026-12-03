@@ -19,7 +19,7 @@ export function MCustomers() {
   useEffect(() => { fetchCustomers().then(setRows).catch((e) => { toast.error(e.message); setRows([]); }); }, []);
   const list = useMemo(() => (rows || []).filter((c) => matches(q, c.name, c.phone, c.address)), [rows, q]);
   return (
-    <div className="min-h-screen bg-[#F3F6FB]">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB]">
       <SubHeader title="Customers" subtitle={rows ? `${rows.length} customers` : ""} />
       <div className="px-4 py-3 bg-white border-b border-slate-100"><SearchInput value={q} onChange={setQ} placeholder="Search name, phone, address…" /></div>
       <div className="px-4 py-3 space-y-2.5">
@@ -65,14 +65,14 @@ export function MCustomerDetail() {
     }).catch((e) => { toast.error(e.message); setC(null); });
   }, [id]);
 
-  if (c === undefined) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Customer" /><div className="py-20 grid place-items-center"><Spinner /></div></div>;
-  if (c === null) return <div className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Customer" /><Empty icon={UserCheck} title="Customer not found" /></div>;
+  if (c === undefined) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Customer" /><div className="py-20 grid place-items-center"><Spinner /></div></div>;
+  if (c === null) return <div data-screen="1" className="min-h-screen bg-[#F3F6FB]"><SubHeader title="Customer" /><Empty icon={UserCheck} title="Customer not found" /></div>;
 
   const tabs = [["projects", "Projects", r?.projects?.length], ...(m?.allowed ? [["payments", "Payments", m.receipts?.length || 0]] : []), ["estimates", "Estimates", r?.estimates?.length], ["approvals", "Approvals", r?.approvals?.length], ["timeline", "Timeline"]];
   const co = (c.assignees || []).filter((a) => a.user_id !== c.assigned_to).map((a) => a.profile?.full_name).filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-8">
+    <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-8">
       <SubHeader title="Customer Details" />
       <div className="px-4 pt-4 space-y-3">
         <Card className="p-4">

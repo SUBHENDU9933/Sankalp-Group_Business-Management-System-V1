@@ -38,7 +38,7 @@ export default function SideMenu({ open, onClose, unread = 0 }) {
   ].filter((x) => x[3]);
   const extra = [
     ["Notifications", Bell, "/m/alerts", true, unread],
-    ["Daily Activity", Activity, "/m/daily-activity", isAdmin],
+    [isAdmin ? "Daily Activity" : "My Daily Activity", Activity, "/m/daily-activity", true],
     ["More & Settings", LayoutGrid, "/m/more", true],
   ].filter((x) => x[3]);
 

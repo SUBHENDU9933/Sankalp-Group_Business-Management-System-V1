@@ -1,44 +1,70 @@
+// Daily Activity (Admin) — redesigned for phones (v1.1.1).
+// Same drawing approach as the rebuilt More page, which fixed the iPhone home-screen app
+// going blank: its own fixed scroll panel, plain bordered blocks, inline styles, no
+// shadows, blur, gradients, images or animations.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip, ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Activity } from "lucide-react";
+import {
+  ChevronLeft, Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip,
+  ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Activity, Clock,
+} from "lucide-react";
 import { fetchDailyActivity } from "@/services/auditService";
-import { SubHeader, Card, Avatar, Tabs, SkeletonList, Empty, todayIST, fmtTime } from "@/mobile/ui";
-import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { todayIST, fmtTime, fmtDate } from "@/mobile/ui";
 
+// kind → [label, icon, colour, soft background]
 const KINDS = {
-  call: ["Calls", Phone, "bg-emerald-50 text-emerald-600"],
-  followup: ["Follow-ups", CalendarClock, "bg-sky-50 text-sky-600"],
-  note: ["Notes", StickyNote, "bg-amber-50 text-amber-600"],
-  status: ["Status", ArrowRightLeft, "bg-violet-50 text-violet-600"],
-  lead_new: ["New leads", UserPlus, "bg-blue-50 text-[#0F5BD7]"],
-  assign: ["Assigned", Users, "bg-indigo-50 text-indigo-600"],
-  meeting: ["Meetings", CalendarCheck, "bg-teal-50 text-teal-600"],
-  file: ["Files", Paperclip, "bg-slate-100 text-slate-600"],
-  receipt: ["Receipts", ReceiptText, "bg-green-50 text-green-700"],
-  estimate: ["Estimates", Calculator, "bg-orange-50 text-orange-500"],
-  customer: ["Customers", UserCheck, "bg-cyan-50 text-cyan-600"],
-  project: ["Projects", Hammer, "bg-fuchsia-50 text-fuchsia-600"],
-  expense: ["Expenses", Wallet, "bg-lime-50 text-lime-700"],
-  agreement: ["Agreements", FileSignature, "bg-purple-50 text-purple-600"],
-  vendor: ["Vendors", Truck, "bg-slate-100 text-slate-600"],
-  delete: ["Deletes", Trash2, "bg-rose-50 text-rose-600"],
-  restore: ["Restores", RotateCcw, "bg-teal-50 text-teal-600"],
-  edit: ["Edits", Pencil, "bg-slate-100 text-slate-500"],
-  other: ["Other", Circle, "bg-slate-100 text-slate-500"],
+  call: ["Calls", Phone, "#059669", "#ecfdf5"],
+  followup: ["Follow-ups", CalendarClock, "#0284c7", "#f0f9ff"],
+  note: ["Notes", StickyNote, "#d97706", "#fffbeb"],
+  status: ["Status", ArrowRightLeft, "#7c3aed", "#f5f3ff"],
+  lead_new: ["New leads", UserPlus, "#0F5BD7", "#eff6ff"],
+  assign: ["Assigned", Users, "#4f46e5", "#eef2ff"],
+  meeting: ["Meetings", CalendarCheck, "#0d9488", "#f0fdfa"],
+  file: ["Files", Paperclip, "#475569", "#f1f5f9"],
+  receipt: ["Receipts", ReceiptText, "#15803d", "#f0fdf4"],
+  estimate: ["Estimates", Calculator, "#f97316", "#fff7ed"],
+  customer: ["Customers", UserCheck, "#0891b2", "#ecfeff"],
+  project: ["Projects", Hammer, "#c026d3", "#fdf4ff"],
+  expense: ["Expenses", Wallet, "#4d7c0f", "#f7fee7"],
+  agreement: ["Agreements", FileSignature, "#9333ea", "#faf5ff"],
+  vendor: ["Vendors", Truck, "#475569", "#f1f5f9"],
+  delete: ["Deletes", Trash2, "#e11d48", "#fff1f2"],
+  restore: ["Restores", RotateCcw, "#0d9488", "#f0fdfa"],
+  edit: ["Edits", Pencil, "#64748b", "#f1f5f9"],
+  other: ["Other", Circle, "#64748b", "#f1f5f9"],
 };
-const CARD_KINDS = ["call", "followup", "note", "status", "lead_new", "meeting", "receipt", "estimate"];
+const kindOf = (k) => KINDS[k] || KINDS.other;
+const CHIP_KINDS = ["call", "followup", "note", "status", "lead_new", "meeting", "receipt", "estimate"];
 const ROLE = { admin: "Admin", rm: "RM", re: "RE" };
-
+const initials = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const addDays = (s, n) => new Date(new Date(`${s}T12:00:00+05:30`).getTime() + n * 86400000).toISOString().slice(0, 10);
+
+const box = { background: "#fff", border: "1px solid #e8edf5", borderRadius: 16 };
+const Pill = ({ active, onClick, children }) => (
+  <button type="button" onClick={onClick}
+    style={{ height: 36, padding: "0 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", border: `1px solid ${active ? "#0F5BD7" : "#e2e8f0"}`, background: active ? "#0F5BD7" : "#fff", color: active ? "#fff" : "#475569" }}>
+    {children}
+  </button>
+);
+const SectionTitle = ({ children, right }) => (
+  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", margin: "20px 0 8px" }}>
+    <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#94a3b8" }}>{children}</div>
+    {right}
+  </div>
+);
 
 export default function MDailyActivity() {
   const nav = useNavigate();
+  // Admin: whole team + filter by person. RM / RE: only their own work (the database enforces this too).
+  const { isAdmin } = useAuth();
   const today = todayIST();
   const [range, setRange] = useState("today");
   const [data, setData] = useState(null);
   const [userId, setUserId] = useState("all");
   const [kind, setKind] = useState("all");
+  const [showAll, setShowAll] = useState(false);
 
   const [from, to] = useMemo(() => {
     if (range === "yesterday") return [addDays(today, -1), addDays(today, -1)];
@@ -48,83 +74,161 @@ export default function MDailyActivity() {
 
   useEffect(() => {
     let alive = true;
-    setData(null);
+    setData(null); setShowAll(false);
     fetchDailyActivity({ from, to, userId })
       .then((d) => alive && setData(d))
       .catch((e) => { toast.error(e.message); if (alive) setData({ users: [], events: [] }); });
     return () => { alive = false; };
   }, [from, to, userId]);
 
-  const events = useMemo(() => (data?.events || []).filter((e) => kind === "all" || e.kind === kind), [data, kind]);
   const users = data?.users || [];
+  const allEvents = useMemo(() => data?.events || [], [data]);
+  const events = useMemo(() => allEvents.filter((e) => kind === "all" || e.kind === kind), [allEvents, kind]);
+  const total = users.reduce((s, u) => s + Number(u.total || 0), 0);
+  const sumKind = (k) => users.reduce((s, u) => s + Number(u.counts?.[k] || 0), 0);
+  const kindsPresent = Object.keys(KINDS).filter((k) => allEvents.some((e) => e.kind === k));
+  const visible = showAll ? events.slice(0, 300) : events.slice(0, 40);
+  const selected = users.find((u) => u.user_id === userId);
+  const rangeLabel = range === "week" ? `${fmtDate(from)} – ${fmtDate(to)}` : fmtDate(from);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] pb-8">
-      <SubHeader title="Daily Activity" subtitle="What each team member did" />
-      <div className="px-4 pt-3 space-y-4">
-        <Tabs value={range} onChange={setRange} items={[["today", "Today"], ["yesterday", "Yesterday"], ["week", "Last 7 days"]]} />
+    <div id="m-more-content"
+      style={{ position: "fixed", inset: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#F3F6FB", zIndex: 1 }}>
+      {/* Header */}
+      <div style={{ background: "#fff", borderBottom: "1px solid #eef2f7", paddingTop: "env(safe-area-inset-top)" }}>
+        <div style={{ height: 56, display: "flex", alignItems: "center", gap: 4, padding: "0 8px" }}>
+          <button type="button" onClick={() => nav(-1)} aria-label="Back" style={{ width: 40, height: 40, borderRadius: 20, border: 0, background: "transparent", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <ChevronLeft size={24} color="#0f172a" />
+          </button>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 700, color: "#0f172a" }}>{isAdmin ? "Daily Activity" : "My Daily Activity"}</div>
+            <div style={{ fontSize: 12, color: "#64748b", marginTop: -1 }}>{rangeLabel}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, padding: "4px 16px 12px", overflowX: "auto" }}>
+          <Pill active={range === "today"} onClick={() => setRange("today")}>Today</Pill>
+          <Pill active={range === "yesterday"} onClick={() => setRange("yesterday")}>Yesterday</Pill>
+          <Pill active={range === "week"} onClick={() => setRange("week")}>Last 7 days</Pill>
+        </div>
+      </div>
 
-        {data === null ? <SkeletonList rows={4} /> : (
+      <div style={{ padding: "4px 16px 40px" }}>
+        {data === null ? (
+          <div style={{ ...box, marginTop: 16, padding: 32, textAlign: "center", color: "#94a3b8", fontSize: 14 }}>Loading…</div>
+        ) : (
           <>
-            {/* People */}
-            <div>
-              <div className="flex items-center justify-between mb-2 px-1">
-                <div className="text-[15px] font-bold text-slate-900">Team</div>
-                {userId !== "all" && <button onClick={() => setUserId("all")} className="text-[13px] font-semibold text-[#0F5BD7]">Show everyone</button>}
+            {/* Summary */}
+            <div style={{ marginTop: 16, borderRadius: 16, background: "#0F5BD7", color: "#fff", padding: 16 }}>
+              <div style={{ fontSize: 13, opacity: 0.85 }}>{!isAdmin ? "Your work" : selected ? selected.name : "Whole team"} · {range === "today" ? "today" : range === "yesterday" ? "yesterday" : "last 7 days"}</div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+                <span style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}>{selected ? selected.total : total}</span>
+                <span style={{ fontSize: 14, opacity: 0.9 }}>actions</span>
               </div>
-              {users.length === 0 ? <Card><Empty icon={Activity} title="No activity" text="Nobody recorded any work in this period" /></Card> : (
-                <div className="space-y-2.5">
-                  {users.map((u) => (
-                    <Card key={u.user_id} className={cn("p-3.5 active:bg-slate-50", userId === u.user_id && "ring-2 ring-[#0F5BD7]")} onClick={() => setUserId(userId === u.user_id ? "all" : u.user_id)} role="button">
-                      <div className="flex items-center gap-3">
-                        <Avatar name={u.name} className="w-10 h-10 text-xs" />
-                        <div className="flex-1 min-w-0">
-                          <div className="font-semibold text-slate-900 truncate">{u.name}</div>
-                          <div className="text-[12px] text-slate-500">{ROLE[u.role] || u.role}{u.first_at ? ` · ${fmtTime(u.first_at)} – ${fmtTime(u.last_at)}` : ""}</div>
-                        </div>
-                        <div className="text-right"><div className="text-xl font-bold text-[#0F5BD7] leading-none">{u.total}</div><div className="text-[11px] text-slate-500">actions</div></div>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 mt-2.5">
-                        {CARD_KINDS.filter((k) => u.counts?.[k]).map((k) => {
-                          const [label, Icon, tone] = KINDS[k];
-                          return <span key={k} className={cn("inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold", tone)}><Icon className="w-3 h-3" />{u.counts[k]} {label}</span>;
-                        })}
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              )}
+              <div style={{ width: 40, height: 4, borderRadius: 2, background: "#FF8A00", margin: "10px 0" }} />
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                {[["Calls", selected ? selected.counts?.call : sumKind("call")], ["Follow-ups", selected ? selected.counts?.followup : sumKind("followup")], ["New leads", selected ? selected.counts?.lead_new : sumKind("lead_new")], isAdmin ? ["People", selected ? 1 : users.length] : ["Notes", sumKind("note")]].map(([l, v]) => (
+                  <div key={l} style={{ background: "rgba(255,255,255,0.14)", borderRadius: 10, padding: "8px 6px", textAlign: "center" }}>
+                    <div style={{ fontSize: 18, fontWeight: 700 }}>{v || 0}</div>
+                    <div style={{ fontSize: 11, opacity: 0.85 }}>{l}</div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            {/* Timeline */}
-            {events.length > 0 && (
-              <div>
-                <div className="text-[15px] font-bold text-slate-900 mb-2 px-1">Activity</div>
-                <div className="flex gap-2 overflow-x-auto no-scrollbar mb-3">
-                  {[["all", "All"], ...Object.entries(KINDS).filter(([k]) => (data?.events || []).some((e) => e.kind === k)).map(([k, v]) => [k, v[0]])].map(([k, l]) => (
-                    <button key={k} onClick={() => setKind(k)} className={cn("h-8 px-3 rounded-lg text-[12px] font-semibold whitespace-nowrap", kind === k ? "bg-blue-50 text-[#0F5BD7] ring-1 ring-[#0F5BD7]/30" : "bg-white text-slate-500")}>{l}</button>
-                  ))}
+            {/* Team (Admin only — others see just their own totals above and the list below) */}
+            {isAdmin && <>
+            <SectionTitle right={userId !== "all" && <button type="button" onClick={() => setUserId("all")} style={{ border: 0, background: "transparent", color: "#0F5BD7", fontSize: 13, fontWeight: 600 }}>Show everyone</button>}>
+              Team ({users.length})
+            </SectionTitle>
+            {users.length === 0 ? (
+              <div style={{ ...box, padding: 28, textAlign: "center" }}>
+                <Activity size={28} color="#0F5BD7" />
+                <div style={{ fontWeight: 600, color: "#1e293b", marginTop: 8 }}>No activity</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Nobody recorded any work in this period</div>
+              </div>
+            ) : (
+              <div style={box}>
+                {users.map((u, i) => {
+                  const on = userId === u.user_id;
+                  return (
+                    <button key={u.user_id} type="button" onClick={() => setUserId(on ? "all" : u.user_id)}
+                      style={{ display: "block", width: "100%", textAlign: "left", padding: 14, border: 0, borderBottom: i === users.length - 1 ? 0 : "1px solid #eef2f7", background: on ? "#eff6ff" : "transparent", borderRadius: i === 0 && i === users.length - 1 ? 16 : 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <div style={{ width: 40, height: 40, borderRadius: 20, background: on ? "#0F5BD7" : "#0A2E6B", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>{initials(u.name)}</div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 15, fontWeight: 600, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{u.name}</div>
+                          <div style={{ fontSize: 12, color: "#64748b", display: "flex", alignItems: "center", gap: 4 }}>
+                            {ROLE[u.role] || u.role}
+                            {u.first_at && <><span>·</span><Clock size={11} />{fmtTime(u.first_at)} – {fmtTime(u.last_at)}</>}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "right" }}>
+                          <div style={{ fontSize: 20, fontWeight: 800, color: "#0F5BD7", lineHeight: 1 }}>{u.total}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>actions</div>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                        {CHIP_KINDS.filter((k) => u.counts?.[k]).map((k) => {
+                          const [l, Icon, c, bg] = kindOf(k);
+                          return (
+                            <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 8px", borderRadius: 8, background: bg, color: c, fontSize: 11, fontWeight: 600 }}>
+                              <Icon size={12} />{u.counts[k]} {l}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            </>}
+            {!isAdmin && users.length === 0 && (
+              <div style={{ ...box, marginTop: 16, padding: 28, textAlign: "center" }}>
+                <Activity size={28} color="#0F5BD7" />
+                <div style={{ fontWeight: 600, color: "#1e293b", marginTop: 8 }}>No activity yet</div>
+                <div style={{ fontSize: 13, color: "#64748b" }}>Your calls, follow-ups and notes will show here</div>
+              </div>
+            )}
+
+            {/* Activity list */}
+            {allEvents.length > 0 && (
+              <>
+                <SectionTitle>Activity ({events.length})</SectionTitle>
+                <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 10 }}>
+                  <Pill active={kind === "all"} onClick={() => setKind("all")}>All</Pill>
+                  {kindsPresent.map((k) => <Pill key={k} active={kind === k} onClick={() => setKind(k)}>{kindOf(k)[0]}</Pill>)}
                 </div>
-                <Card className="divide-y divide-slate-100">
-                  {events.slice(0, 200).map((e, i) => {
-                    const [, Icon, tone] = KINDS[e.kind] || KINDS.other;
+                <div style={box}>
+                  {visible.map((e, i) => {
+                    const [, Icon, c, bg] = kindOf(e.kind);
                     const isLead = e.entity_type === "leads" && e.entity_id;
                     return (
-                      <div key={`${e.at}-${i}`} className={cn("flex gap-3 p-3", isLead && "active:bg-slate-50")} onClick={() => isLead && nav(`/m/leads/${e.entity_id}`)} role={isLead ? "button" : undefined}>
-                        <div className={cn("w-9 h-9 rounded-xl grid place-items-center shrink-0", tone)}><Icon className="w-4 h-4" /></div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex justify-between gap-2">
-                            <div className={cn("text-[14px] font-semibold truncate", isLead ? "text-[#0F5BD7]" : "text-slate-900")}>{e.title}</div>
-                            <div className="text-[11px] text-slate-400 whitespace-nowrap">{fmtTime(e.at)}</div>
+                      <div key={`${e.at}-${i}`} role={isLead ? "button" : undefined} onClick={() => isLead && nav(`/m/leads/${e.entity_id}`)}
+                        style={{ display: "flex", gap: 12, padding: "12px 14px", borderBottom: i === visible.length - 1 ? 0 : "1px solid #eef2f7" }}>
+                        <div style={{ width: 36, height: 36, borderRadius: 10, background: bg, color: c, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon size={17} /></div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                            <div style={{ fontSize: 14, fontWeight: 600, color: isLead ? "#0F5BD7" : "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.title}</div>
+                            <div style={{ fontSize: 11, color: "#94a3b8", whiteSpace: "nowrap" }}>{range === "week" ? `${fmtDate(e.at)} ` : ""}{fmtTime(e.at)}</div>
                           </div>
-                          {(e.detail || e.message) && <div className="text-[13px] text-slate-600 line-clamp-2">{e.detail || e.message}</div>}
-                          <div className="text-[11px] text-slate-400 mt-0.5">{e.user_name}</div>
+                          {(e.detail || e.message) && (
+                            <div style={{ fontSize: 13, color: "#475569", marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{e.detail || e.message}</div>
+                          )}
+                          <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{e.user_name}</div>
                         </div>
                       </div>
                     );
                   })}
-                </Card>
-              </div>
+                </div>
+                {events.length > visible.length && (
+                  <button type="button" onClick={() => setShowAll(true)}
+                    style={{ width: "100%", height: 46, marginTop: 10, borderRadius: 12, border: "1px solid #bfdbfe", background: "#eff6ff", color: "#0F5BD7", fontWeight: 600, fontSize: 14 }}>
+                    Show more ({events.length - visible.length})
+                  </button>
+                )}
+              </>
             )}
           </>
         )}

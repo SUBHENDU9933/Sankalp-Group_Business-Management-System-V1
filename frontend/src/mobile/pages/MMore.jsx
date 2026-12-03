@@ -16,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { MenuButton } from "@/mobile/MobileLayout";
 
 const ROLE = { admin: "Admin", rm: "Relationship Manager", re: "Relationship Executive" };
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 
 const isStandalone = () => window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -125,11 +125,9 @@ export default function MMore() {
         </Group>
       )}
 
-      {isAdmin && (
-        <Group title="Admin">
-          <Item icon={Activity} color="#7c3aed" bg="#f5f3ff" label="Daily Activity" sub="What each team member did" onClick={() => nav("/m/daily-activity")} last />
-        </Group>
-      )}
+      <Group title={isAdmin ? "Admin" : "My work"}>
+        <Item icon={Activity} color="#7c3aed" bg="#f5f3ff" label={isAdmin ? "Daily Activity" : "My Daily Activity"} sub={isAdmin ? "What each team member did" : "Your calls, follow-ups and notes"} onClick={() => nav("/m/daily-activity")} last />
+      </Group>
 
       <Group title="This phone">
         <Item icon={BellRing} color={perm === "granted" ? "#059669" : "#f97316"} bg={perm === "granted" ? "#ecfdf5" : "#fff7ed"}

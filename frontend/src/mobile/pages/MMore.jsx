@@ -77,7 +77,7 @@ export default function MMore() {
       <div className="bg-white pt-[env(safe-area-inset-top)] shadow-[0_1px_0_#eef2f7]">
         <div className="px-4 pt-3 pb-3 text-[22px] font-bold text-slate-900">More</div>
       </div>
-      <div className="px-4 pt-4 space-y-4 pb-6">
+      <div id="m-more-content" className="px-4 pt-4 space-y-4 pb-6">
         <Card className="p-4 flex items-center gap-3.5">
           <Avatar name={profile?.full_name} className="w-14 h-14 text-base" />
           <div className="min-w-0">

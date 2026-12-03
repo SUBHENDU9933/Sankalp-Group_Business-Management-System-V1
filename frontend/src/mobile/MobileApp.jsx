@@ -75,6 +75,44 @@ const useErrorBar = () => {
   return [msg, setMsg];
 };
 
+// Diagnostic box — hidden unless switched on: tap the SANKALP BMS logo on Home 5 times
+// (tap 5 times again to switch off). Always on for Vercel test links.
+const debugOn = () => {
+  try { return /vercel\.app$/.test(window.location.hostname) || window.localStorage.getItem("m_debug") === "1"; } catch (_) { return false; }
+};
+const DebugOverlay = () => {
+  const loc = useLocation();
+  const [, tick] = useState(0);
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const push = (m) => { (window.__mErrors = window.__mErrors || []).push(m); };
+    const onErr = (e) => push(`error: ${e?.message || e?.error?.message} @${(e?.filename || "").split("/").pop()}:${e?.lineno}`);
+    const onRej = (e) => push(`promise: ${String(e?.reason?.message || e?.reason).slice(0, 120)}`);
+    window.addEventListener("error", onErr);
+    window.addEventListener("unhandledrejection", onRej);
+    const t = setInterval(() => tick((x) => x + 1), 1000);
+    return () => { clearInterval(t); window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
+  }, []);
+  const el = document.getElementById("m-more-content");
+  const r = el?.getBoundingClientRect();
+  const cs = el ? getComputedStyle(el) : null;
+  const errs = (window.__mErrors || []).slice(-4);
+  const perm = typeof Notification === "undefined" ? "none" : Notification.permission;
+  const sa = window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches;
+  return (
+    <div onClick={() => setSmall((v) => !v)} style={{ position: "fixed", left: 4, right: 4, bottom: 96, zIndex: 2147483647, background: "rgba(15,23,42,0.88)", color: "#fff", font: "11px/1.35 monospace", padding: 6, borderRadius: 8, pointerEvents: "auto", wordBreak: "break-all" }}>
+      {small ? "DBG ▲" : (
+        <>
+          <div>path={loc.pathname} sa={String(sa)} perm={perm} sw={navigator.serviceWorker?.controller ? "ctl" : "no"}</div>
+          <div>win={window.innerWidth}x{window.innerHeight} scrollY={Math.round(window.scrollY)} docH={document.documentElement.scrollHeight} bodyOv={document.body.style.overflow || "-"}</div>
+          <div>more={el ? `top=${Math.round(r.top)} h=${Math.round(r.height)} vis=${cs.visibility} op=${cs.opacity} disp=${cs.display} kids=${el.children.length}` : "not-in-dom"}</div>
+          {errs.length ? errs.map((e, i) => <div key={i} style={{ color: "#fca5a5" }}>{e}</div>) : <div style={{ color: "#86efac" }}>no errors</div>}
+        </>
+      )}
+    </div>
+  );
+};
+
 const Loading = () => (
   <div className="m-app min-h-screen grid place-items-center bg-[#F3F6FB]">
     <div className="text-center">
@@ -114,6 +152,7 @@ export default function MobileApp() {
   const [errMsg, setErrMsg] = useErrorBar();
   return (
     <ScreenErrorBoundary resetKey={loc.pathname}>
+    {debugOn() && <DebugOverlay />}
     {errMsg && (
       <button onClick={() => setErrMsg(null)} className="fixed top-0 inset-x-0 z-[100] bg-rose-600 text-white text-[12px] px-3 py-2 pt-[calc(8px+env(safe-area-inset-top))] text-left">
         ⚠ {errMsg} — tap to hide

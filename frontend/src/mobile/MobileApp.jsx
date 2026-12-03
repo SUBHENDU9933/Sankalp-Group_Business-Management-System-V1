@@ -1,7 +1,7 @@
 // Sankalp BMS mobile app — everything under /m. Loaded lazily, so the desktop
 // web app's bundle and behaviour are unchanged. Same login, same database rules.
-import { useEffect } from "react";
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import MobileLayout, { MobileAlertsHost } from "@/mobile/MobileLayout";
 import MLogin from "@/mobile/pages/MLogin";
@@ -19,7 +19,7 @@ import { MReceipts, MReceiptForm } from "@/mobile/pages/MReceipts";
 import MEstimates from "@/mobile/pages/MEstimates";
 import MApprovals from "@/mobile/pages/MApprovals";
 import { usePermissions } from "@/hooks/usePermissions";
-import { Spinner } from "@/mobile/ui";
+import { Spinner, ScreenErrorBoundary } from "@/mobile/ui";
 import "@/mobile/mobile.css";
 
 // Adds the install manifest + app icons only while the mobile app is open,
@@ -64,6 +64,17 @@ const usePwaHead = () => {
   }, []);
 };
 
+// Shows unexpected script errors as a small red bar (helps diagnose phone-only problems).
+const useErrorBar = () => {
+  const [msg, setMsg] = useState(null);
+  useEffect(() => {
+    const onErr = (e) => setMsg(String(e?.message || e?.error?.message || "Script error"));
+    window.addEventListener("error", onErr);
+    return () => window.removeEventListener("error", onErr);
+  }, []);
+  return [msg, setMsg];
+};
+
 const Loading = () => (
   <div className="m-app min-h-screen grid place-items-center bg-[#F3F6FB]">
     <div className="text-center">
@@ -99,7 +110,15 @@ const AdminOnly = ({ children }) => {
 export default function MobileApp() {
   usePwaHead();
   const { session, loading } = useAuth();
+  const loc = useLocation();
+  const [errMsg, setErrMsg] = useErrorBar();
   return (
+    <ScreenErrorBoundary resetKey={loc.pathname}>
+    {errMsg && (
+      <button onClick={() => setErrMsg(null)} className="fixed top-0 inset-x-0 z-[100] bg-rose-600 text-white text-[12px] px-3 py-2 pt-[calc(8px+env(safe-area-inset-top))] text-left">
+        ⚠ {errMsg} — tap to hide
+      </button>
+    )}
     <Routes>
       <Route path="login" element={loading ? <Loading /> : session ? <Navigate to="/m/" replace /> : <MLogin />} />
       <Route element={<RequireAuth />}>
@@ -125,5 +144,6 @@ export default function MobileApp() {
       </Route>
       <Route path="*" element={<Navigate to="/m/" replace />} />
     </Routes>
+    </ScreenErrorBoundary>
   );
 }

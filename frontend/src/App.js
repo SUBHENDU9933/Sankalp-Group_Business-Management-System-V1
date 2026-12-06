@@ -37,6 +37,14 @@ import AgreementTemplatesPage from "@/pages/AgreementTemplatesPage";
 import PublicSignAgreementPage from "@/pages/PublicSignAgreementPage";
 import AdminNotifyPage from "@/pages/AdminNotifyPage";
 const ReportsPage = lazy(() => import("@/pages/ReportsPage"));
+const HrShell = lazy(() => import("@/components/hr/HrShell"));
+const HrMyPage = lazy(() => import("@/pages/hr/HrMyPage"));
+const HrAttendancePage = lazy(() => import("@/pages/hr/HrAttendancePage"));
+const HrPayrollPage = lazy(() => import("@/pages/hr/HrPayrollPage"));
+const HrKhataPage = lazy(() => import("@/pages/hr/HrKhataPage"));
+const HrEmployeesPage = lazy(() => import("@/pages/hr/HrEmployeesPage"));
+const HrAccessLogPage = lazy(() => import("@/pages/hr/HrAccessLogPage"));
+const hrFallback = <div className="p-16 text-center text-slate-400">Loading…</div>;
 // Mobile app (/m) — loaded only when someone opens /m, so the desktop app is unaffected.
 const MobileApp = lazy(() => import("@/mobile/MobileApp"));
 
@@ -111,6 +119,14 @@ function App() {
             <Route path="/admin/calendar-settings" element={<AdminOnly><AdminCalendarSettingsPage /></AdminOnly>} />
             <Route path="/reports" element={<PermissionRoute resource="reports"><Suspense fallback={<div className="p-16 text-center text-slate-400">Loading Reports…</div>}><ReportsPage /></Suspense></PermissionRoute>} />
             <Route path="/trash" element={<AdminOnly><TrashPage /></AdminOnly>} />
+            <Route path="/people" element={<Suspense fallback={hrFallback}><HrShell /></Suspense>}>
+              <Route index element={<HrMyPage />} />
+              <Route path="attendance" element={<HrAttendancePage />} />
+              <Route path="payroll" element={<HrPayrollPage />} />
+              <Route path="khata" element={<HrKhataPage />} />
+              <Route path="employees" element={<AdminOnly><HrEmployeesPage /></AdminOnly>} />
+              <Route path="access-log" element={<AdminOnly><HrAccessLogPage /></AdminOnly>} />
+            </Route>
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

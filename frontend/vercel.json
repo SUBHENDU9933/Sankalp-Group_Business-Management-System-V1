@@ -1,5 +1,5 @@
 {
-  "installCommand": "npm install --legacy-peer-deps --no-audit --no-fund",
+  "installCommand": "npm install --no-audit --no-fund",
   "rewrites": [
     {
       "source": "/approve/:token",

@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchLeadSegment } from "@/services/leadSegmentService";
 import { fetchSchedules } from "@/services/scheduleService";
 import { useMobileAlerts, MenuButton } from "@/mobile/MobileLayout";
+import HrTodayCard from "@/mobile/HrTodayCard";
 import { Card, SectionTitle, StatusPill, Avatar, fmtTime, fmtDate, todayIST, Empty, Pill } from "@/mobile/ui";
 
 const ROLE = { admin: "Admin", rm: "Relationship Manager (RM)", re: "Relationship Executive (RE)" };
@@ -100,6 +101,7 @@ export default function MHome() {
       </div>
 
       <div className="px-4 pt-3 space-y-5">
+        <HrTodayCard />
         {/* Greeting banner */}
         <div className="rounded-3xl p-5 text-white bg-gradient-to-br from-[#0F5BD7] to-[#0A2E6B] relative overflow-hidden shadow-[0_10px_24px_rgba(15,91,215,0.30)]">
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />

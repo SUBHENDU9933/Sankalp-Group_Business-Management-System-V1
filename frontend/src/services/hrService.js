@@ -27,7 +27,7 @@ export const generateRecoveryCodes = async () => unwrap(await supabase.rpc("hr_a
 
 // ---- today's check-in (no PIN needed) ----------------------------------------
 export const myCheckInToday = async () =>
-  unwrap(await supabase.from("hr_attendance").select("id,status,check_in_at,legacy_selfie_url,selfie_thumb_url,location_label,is_admin_entry").eq("date", todayIST()).maybeSingle());
+  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,location_label,is_admin_entry,under_review,notes").eq("date", todayIST()).maybeSingle());
 
 // ---- people ------------------------------------------------------------------
 export const listEmployees = async () =>
@@ -39,7 +39,7 @@ export const updateEmployee = async (id, patch) =>
 
 // ---- attendance --------------------------------------------------------------
 export const attendanceRange = async (from, to, employeeId) => {
-  let q = supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,is_admin_entry,under_review,legacy_selfie_url,selfie_thumb_url,notes").gte("date", from).lte("date", to).order("date");
+  let q = supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,is_admin_entry,under_review,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,notes").gte("date", from).lte("date", to).order("date");
   if (employeeId) q = q.eq("employee_id", employeeId);
   return unwrap(await q);
 };
@@ -69,3 +69,49 @@ export const ledgerEntries = async (employeeId) => {
 };
 export const accessLog = async (limit = 200) =>
   unwrap(await supabase.from("hr_access_log").select("id,viewer_id,employee_id,action,detail,created_at").order("created_at", { ascending: false }).limit(limit));
+
+// ---- phone check-in -----------------------------------------------------------
+// Shrinks the camera photo to ~640 px JPEG (usually 40-90 KB) before upload.
+export async function compressSelfie(file, maxSide = 640, quality = 0.72) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Couldn't read the photo. Take it again.")); i.src = url; });
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", quality));
+    if (!blob) throw new Error("Couldn't prepare the photo. Take it again.");
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export const getPosition = () => new Promise((resolve) => {
+  if (!navigator.geolocation) { resolve({ error: "This phone can't share location." }); return; }
+  navigator.geolocation.getCurrentPosition(
+    (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+    (e) => resolve({ error: e.code === 1 ? "Location permission is off. Allow location for this app and try again." : "Couldn't get your location. Move near a window and try again." }),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+});
+
+export async function checkIn({ employeeId, blob, pos }) {
+  const today = todayIST();
+  const path = `${today.slice(0, 7)}/${employeeId}/${today}.jpg`;
+  const up = await supabase.storage.from("hr-selfies").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+  if (up.error) throw new Error(up.error.message || "Selfie upload failed. Check your internet and try again.");
+  return unwrap(await supabase.rpc("hr_check_in", { p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_accuracy: pos?.accuracy ?? null, p_selfie_path: path }));
+}
+
+// A short-lived link to a selfie (private bucket). Older HRMS selfies still use their public link.
+const signedCache = new Map();
+export async function selfieUrl(row) {
+  if (!row) return null;
+  if (row.selfie_fallback_path) {
+    const hit = signedCache.get(row.selfie_fallback_path);
+    if (hit && hit.exp > Date.now()) return hit.url;
+    const { data } = await supabase.storage.from("hr-selfies").createSignedUrl(row.selfie_fallback_path, 600);
+    if (data?.signedUrl) { signedCache.set(row.selfie_fallback_path, { url: data.signedUrl, exp: Date.now() + 540000 }); return data.signedUrl; }
+    return null;
+  }
+  return row.selfie_thumb_url || row.legacy_selfie_url || null;
+}

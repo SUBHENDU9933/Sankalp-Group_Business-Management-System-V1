@@ -13,7 +13,7 @@ const WINDOW_MS = 5 * 60 * 1000;
 const HrUnlockContext = createContext({ expiresAt: 0, lock: () => {} });
 export const useHrUnlock = () => useContext(HrUnlockContext);
 
-export default function HrGate({ children }) {
+export default function HrGate({ children, homePath = "/", homeLabel = "Back to dashboard" }) {
   const nav = useNavigate();
   const [state, setState] = useState({ phase: "loading" });
   const [expiresAt, setExpiresAt] = useState(0);
@@ -38,8 +38,8 @@ export default function HrGate({ children }) {
     setExpiresAt(0);
     setState({ phase: "pin" });
     try { await lockNow(); } catch { /* the server window still expires on its own */ }
-    if (reason === "idle") { toast("HR locked after 5 minutes without activity"); nav("/", { replace: true }); }
-  }, [nav]);
+    if (reason === "idle") { toast("HR locked after 5 minutes without activity"); nav(homePath, { replace: true }); }
+  }, [nav, homePath]);
 
   // lock when the section is left (component unmount) or the tab is closed
   useEffect(() => {
@@ -67,15 +67,15 @@ export default function HrGate({ children }) {
   const onUnlocked = (until) => { lastActivity.current = Date.now(); setExpiresAt(Date.parse(until) || Date.now() + WINDOW_MS); setState({ phase: "open" }); };
 
   if (unlocked) return <HrUnlockContext.Provider value={{ expiresAt, lock: () => lock("manual") }}>{children}</HrUnlockContext.Provider>;
-  return <LockScreen state={state} onUnlocked={onUnlocked} onRefresh={refresh} />;
+  return <LockScreen state={state} onUnlocked={onUnlocked} onRefresh={refresh} homePath={homePath} homeLabel={homeLabel} />;
 }
 
-function LockScreen({ state, onUnlocked, onRefresh }) {
+function LockScreen({ state, onUnlocked, onRefresh, homePath, homeLabel }) {
   const { profile, isAdmin } = useAuth();
   const nav = useNavigate();
   const first = (profile?.full_name || "").split(" ")[0];
   return (
-    <div className="min-h-[calc(100vh-65px)] grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] bg-[#16213E]" data-testid="hr-lock-screen">
+    <div className="min-h-[calc(100dvh-65px)] grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] bg-[#16213E]" data-testid="hr-lock-screen">
       <div className="relative hidden lg:flex flex-col justify-between p-12 text-white/80 overflow-hidden">
         <div aria-hidden className="absolute -left-24 -bottom-24 h-[420px] w-[420px] rounded-full border border-white/[0.06]" />
         <div aria-hidden className="absolute -left-10 -bottom-10 h-[300px] w-[300px] rounded-full border border-white/[0.08]" />
@@ -89,7 +89,7 @@ function LockScreen({ state, onUnlocked, onRefresh }) {
       </div>
       <div className="flex items-center justify-center p-6 md:p-12 lg:bg-white/[0.02] lg:border-l lg:border-white/[0.06]">
         <div className="w-full max-w-[380px] text-white">
-          <button onClick={() => nav("/")} className="mb-10 inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded" data-testid="hr-lock-back"><ArrowLeft className="h-4 w-4" /> Back to dashboard</button>
+          <button onClick={() => nav(homePath)} className="mb-10 inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded" data-testid="hr-lock-back"><ArrowLeft className="h-4 w-4" /> {homeLabel}</button>
           {state.phase === "loading" && <div className="flex items-center gap-3 text-white/60"><Loader2 className="h-5 w-5 animate-spin" /> Checking…</div>}
           {state.phase === "error" && <ErrorBlock message={state.message} onRetry={onRefresh} />}
           {state.phase === "blocked" && <Blocked until={state.until} onRefresh={onRefresh} />}

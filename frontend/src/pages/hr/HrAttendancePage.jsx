@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { MapPin, Clock, UserCog, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { STATUS, STATUS_ORDER, StatusChip, MonthPicker, Panel, Loading, Empty, monthName } from "@/components/hr/hrUi";
+import { STATUS, STATUS_ORDER, StatusChip, MonthPicker, Panel, Loading, Empty, monthName, useSelfie } from "@/components/hr/hrUi";
 import { attendanceRange, listEmployees, holidaysRange, monthRange, istNow, todayIST, timeIST } from "@/services/hrService";
 
 const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
@@ -114,7 +114,7 @@ export default function HrAttendancePage() {
 
 function CheckInDetail({ picked, onClose }) {
   const { person, row } = picked;
-  const selfie = row.selfie_thumb_url || row.legacy_selfie_url;
+  const selfie = useSelfie(row);
   const [zoom, setZoom] = useState(false);
   return (
     <Panel title={`${titleCase(person.full_name)} · ${new Date(`${row.date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}`}

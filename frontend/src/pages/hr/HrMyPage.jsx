@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Camera, MapPin, Landmark, Wallet, CalendarDays } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
-import { STATUS, STATUS_ORDER, StatusChip, Panel, Loading, Empty, monthName } from "@/components/hr/hrUi";
+import { STATUS, STATUS_ORDER, StatusChip, Panel, Loading, Empty, monthName, useSelfie } from "@/components/hr/hrUi";
 import { titleCase } from "@/pages/hr/HrAttendancePage";
 import { myEmployee, myCheckInToday, liveSalary, getCompensation, getBankDetails, attendanceRange, payrollHistory, monthRange, istNow, todayIST, inr, timeIST } from "@/services/hrService";
 
@@ -29,11 +29,12 @@ export default function HrMyPage() {
     return () => { alive = false; };
   }, [profile.id, y, m]);
 
+  const todaySelfie = useSelfie(d?.today || null);
   if (!d) return <Loading />;
   if (!d.emp) return <Empty>{d.error || "You don't have an HR record yet. Ask an administrator to add you under Employees."}</Empty>;
   const { emp, today, salary, comp, bank, att, slips } = d;
   const counts = STATUS_ORDER.reduce((a, s) => ({ ...a, [s]: att.filter((r) => r.status === s).length }), {});
-  const selfie = today?.selfie_thumb_url || today?.legacy_selfie_url;
+  const selfie = todaySelfie;
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

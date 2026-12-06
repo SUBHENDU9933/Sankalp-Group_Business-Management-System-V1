@@ -47,6 +47,8 @@ const HrAccessLogPage = lazy(() => import("@/pages/hr/HrAccessLogPage"));
 const hrFallback = <div className="p-16 text-center text-slate-400">Loading…</div>;
 // Mobile app (/m) — loaded only when someone opens /m, so the desktop app is unaffected.
 const MobileApp = lazy(() => import("@/mobile/MobileApp"));
+// Employee phone app (/hr) — check-in, attendance, pay. Loaded only when /hr is opened.
+const HrApp = lazy(() => import("@/hrapp/HrApp"));
 
 const ProtectedRoute = () => {
   const { session, loading } = useAuth();
@@ -87,6 +89,7 @@ function App() {
         <Route path="/approve/:token" element={<PublicApprovePage />} />
         <Route path="/approve-app/:token" element={<PublicApprovePage />} />
         <Route path="/sign/:token" element={<PublicSignAgreementPage />} />
+        <Route path="/hr/*" element={<Suspense fallback={<div className="min-h-screen bg-[#16213E]" />}><HrApp /></Suspense>} />
         <Route path="/m/*" element={<Suspense fallback={<div className="min-h-screen bg-[#F3F6FB]" />}><MobileApp /></Suspense>} />
         <Route element={<PublicOnly />}><Route path="/login" element={<LoginPage />} /></Route>
         <Route element={<ProtectedRoute />}>

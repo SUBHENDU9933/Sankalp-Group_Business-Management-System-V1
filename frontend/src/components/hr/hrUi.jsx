@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { selfieUrl } from "@/services/hrService";
 import { cn } from "@/lib/utils";
 
 export const STATUS = {
@@ -55,3 +57,11 @@ export function Figure({ label, value, sub, tone }) {
 
 export const Loading = ({ label = "Loading…" }) => <div className="flex items-center gap-2 py-10 justify-center text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />{label}</div>;
 export const Empty = ({ children }) => <div className="py-10 text-center text-sm text-slate-500">{children}</div>;
+
+// Selfie link for an attendance row (signed link for new phone check-ins, public link for old HRMS ones).
+export function useSelfie(row) {
+  const [url, setUrl] = useState(null);
+  const key = row ? `${row.id}|${row.selfie_fallback_path || ""}|${row.legacy_selfie_url || ""}` : "";
+  useEffect(() => { let alive = true; setUrl(null); if (row) selfieUrl(row).then((u) => alive && setUrl(u)).catch(() => {}); return () => { alive = false; }; }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return url;
+}

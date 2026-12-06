@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { myCheckInToday, timeIST } from "@/services/hrService";
-import { STATUS } from "@/components/hr/hrUi";
+import { STATUS, useSelfie } from "@/components/hr/hrUi";
 
 // Today's check-in beside the profile button. Needs no PIN (only today's own row is readable without it).
 export default function CheckInBadge() {
@@ -15,8 +15,8 @@ export default function CheckInBadge() {
     window.addEventListener("focus", load);
     return () => { alive = false; clearInterval(t); window.removeEventListener("focus", load); };
   }, []);
+  const selfie = useSelfie(row || null);
   if (row === undefined) return null;
-  const selfie = row?.selfie_thumb_url || row?.legacy_selfie_url;
   return (
     <Link to="/people" data-testid="checkin-badge"
       className="hidden md:flex items-center gap-2.5 h-10 rounded-xl border border-slate-200 dark:border-slate-700 pl-1 pr-3 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"

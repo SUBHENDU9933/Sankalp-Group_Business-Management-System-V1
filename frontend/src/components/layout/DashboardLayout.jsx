@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { LayoutDashboard, Users, UserCheck, ReceiptText, Hammer, Truck, ShieldCheck, UsersRound, Calculator, FileCheck2, Trash2, Activity, Sun, Moon, FileSignature, Send, BarChart3, UserCircle, LogOut, ChevronDown, Archive, CalendarDays, Settings2, Inbox, Contact, CalendarCheck2, Wallet, BookOpenText, IdCard, MapPinned } from "lucide-react";
+import { LayoutDashboard, Users, UserCheck, ReceiptText, Hammer, Truck, ShieldCheck, UsersRound, Calculator, FileCheck2, Trash2, Activity, Sun, Moon, FileSignature, Send, BarChart3, UserCircle, LogOut, ChevronDown, Archive, CalendarDays, Settings2, Inbox, Contact, CalendarCheck2, CalendarOff, Wallet, BookOpenText, IdCard, MapPinned } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { Logo } from "@/lib/brand";
@@ -12,6 +12,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 const HR_NAV = [
   { to: "/people", label: "My HR", icon: Contact, exact: true, testid: "nav-hr-my" },
   { to: "/people/attendance", label: "Attendance", icon: CalendarCheck2, testid: "nav-hr-attendance" },
+  { to: "/people/leave", label: "Leave", icon: CalendarOff, testid: "nav-hr-leave" },
   { to: "/people/payroll", label: "Payroll", icon: Wallet, testid: "nav-hr-payroll" },
   { to: "/people/khata", label: "Khata", icon: BookOpenText, testid: "nav-hr-khata" },
 ];

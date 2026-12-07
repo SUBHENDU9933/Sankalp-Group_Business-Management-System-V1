@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import HrGate from "@/components/hr/HrGate";
 import HrHome from "@/hrapp/HrHome";
-import { HrMAttendance, HrMPay, HrMMe } from "@/hrapp/HrScreens";
+import { HrMAttendance, HrMPay, HrMMe, HrMPayslip } from "@/hrapp/HrScreens";
 import "@/mobile/mobile.css";
 
 const usePwaHead = () => {
@@ -118,6 +118,7 @@ export default function HrApp() {
         <Route element={<Locked />}>
           <Route path="attendance" element={<HrMAttendance />} />
           <Route path="pay" element={<HrMPay />} />
+          <Route path="payslip/:id" element={<HrMPayslip />} />
           <Route path="me" element={<HrMMe />} />
         </Route>
       </Route>

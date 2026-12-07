@@ -8,6 +8,7 @@ import HrGate, { useHrUnlock } from "@/components/hr/HrGate";
 const TABS = [
   { to: "/people", label: "My HR", end: true },
   { to: "/people/attendance", label: "Attendance" },
+  { to: "/people/leave", label: "Leave" },
   { to: "/people/payroll", label: "Payroll" },
   { to: "/people/khata", label: "Khata" },
 ];

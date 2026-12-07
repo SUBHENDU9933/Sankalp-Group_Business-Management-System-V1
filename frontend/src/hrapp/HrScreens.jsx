@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Lock, LogOut, Landmark, ChevronLeft, ChevronRight, KeyRound } from "lucide-react";
+import { Lock, LogOut, Landmark, ChevronLeft, ChevronRight, KeyRound, CalendarPlus, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { STATUS, STATUS_ORDER, StatusChip, monthName, useSelfie } from "@/components/hr/hrUi";
 import { useHrUnlock } from "@/components/hr/HrGate";
 import PinDots from "@/components/hr/PinDots";
 import { titleCase } from "@/pages/hr/HrAttendancePage";
-import { myEmployee, attendanceRange, liveSalary, payrollHistory, getCompensation, getBankDetails, ledgerEntries, changePin, monthRange, istNow, todayIST, inr, timeIST } from "@/services/hrService";
+import HrPayslipPage from "@/pages/hr/HrPayslipPage";
+import { ApplyLeaveForm, LeaveState, leaveSpan } from "@/pages/hr/HrLeavePage";
+import { myEmployee, attendanceRange, liveSalary, payrollHistory, getCompensation, getBankDetails, ledgerEntries, changePin, leaveRequests, cancelMyLeave, monthRange, istNow, todayIST, inr, timeIST } from "@/services/hrService";
 
 function Top({ title, sub }) {
   const { expiresAt, lock } = useHrUnlock();
@@ -78,8 +81,33 @@ export function HrMAttendance() {
           </>)}
         </Box>
         {open && <DayCard row={open} />}
+        {me && <LeaveBox me={me} />}
       </div>
     </div>
+  );
+}
+
+function LeaveBox({ me }) {
+  const [rows, setRows] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const load = useCallback(() => leaveRequests(me.id).then(setRows).catch(() => setRows([])), [me.id]);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <Box className="p-0" data-testid="hr-app-leave">
+      <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <h2 className="font-semibold text-slate-900">Leave</h2>
+        {!asking && <button onClick={() => setAsking(true)} className="h-9 inline-flex items-center gap-1.5 rounded-full bg-[#16213E] px-4 text-sm font-semibold text-white"><CalendarPlus className="h-4 w-4" />Ask for leave</button>}
+        {asking && <button onClick={() => setAsking(false)} className="h-9 w-9 grid place-items-center rounded-full bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button>}
+      </div>
+      {asking && <div className="px-5 pb-5"><ApplyLeaveForm compact onDone={() => { setAsking(false); load(); }} /></div>}
+      {rows && rows.length === 0 && !asking && <p className="px-5 pb-5 text-sm text-slate-500">No leave requests yet.</p>}
+      {rows && rows.length > 0 && <ul>{rows.slice(0, 8).map((r) => (
+        <li key={r.id} className="flex items-start justify-between gap-3 px-5 py-3.5 border-t border-slate-100">
+          <div><div className="font-medium text-slate-900 tabular-nums">{leaveSpan(r)}</div><div className="text-xs text-slate-500">{r.reason}{r.decision_note ? ` — ${r.decision_note}` : ""}</div></div>
+          <div className="flex flex-col items-end gap-1"><LeaveState s={r.status} />
+            {r.status === "pending" && <button onClick={async () => { try { await cancelMyLeave(r.id); load(); } catch (e) { toast.error(e.message); } }} className="text-xs text-slate-500">Cancel</button>}</div>
+        </li>))}</ul>}
+    </Box>
   );
 }
 
@@ -131,10 +159,10 @@ export function HrMPay() {
             <h2 className="px-5 pt-5 pb-2 font-semibold text-slate-900">Payslips</h2>
             {d.slips.length === 0 ? <p className="px-5 pb-5 text-sm text-slate-500">No payslips yet.</p> : (
               <ul>{d.slips.map((p) => (
-                <li key={p.id} className="flex items-center justify-between px-5 py-3.5 border-t border-slate-100">
-                  <div><div className="font-medium text-slate-900">{monthName(p.month)} {p.year}</div><div className="text-xs text-slate-400">{Number(p.present_days) + 0.5 * Number(p.half_days || 0)} paid days</div></div>
-                  <div className="font-semibold tabular-nums text-slate-900">{inr(p.net_salary)}</div>
-                </li>))}</ul>)}
+                <li key={p.id} className="border-t border-slate-100"><Link to={`/hr/payslip/${p.id}`} className="flex items-center justify-between px-5 py-3.5 active:bg-slate-50">
+                  <div><div className="font-medium text-slate-900">{monthName(p.month)} {p.year}</div><div className="text-xs text-slate-400">{Number(p.present_days) + 0.5 * Number(p.half_days || 0)} paid days · {p.status === "paid" ? "paid" : "not paid yet"}</div></div>
+                  <div className="flex items-center gap-2"><span className="font-semibold tabular-nums text-slate-900">{inr(p.net_salary)}</span><ChevronRight className="h-4 w-4 text-slate-300" /></div>
+                </Link></li>))}</ul>)}
           </Box>
           <Box className="p-0">
             <h2 className="px-5 pt-5 pb-2 font-semibold text-slate-900">Khata</h2>
@@ -203,4 +231,8 @@ function ChangePin({ onDone }) {
       <div className="mt-2 min-h-[20px] text-sm text-rose-300" aria-live="polite">{err}</div>
     </div>
   );
+}
+
+export function HrMPayslip() {
+  return <div className="px-3 pt-[calc(12px+env(safe-area-inset-top))] pb-28 bg-slate-100 min-h-full"><HrPayslipPage backTo="/hr/pay" /></div>;
 }

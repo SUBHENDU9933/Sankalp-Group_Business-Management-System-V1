@@ -43,6 +43,8 @@ const HrMyPage = lazy(() => import("@/pages/hr/HrMyPage"));
 const HrAttendancePage = lazy(() => import("@/pages/hr/HrAttendancePage"));
 const HrPayrollPage = lazy(() => import("@/pages/hr/HrPayrollPage"));
 const HrKhataPage = lazy(() => import("@/pages/hr/HrKhataPage"));
+const HrLeavePage = lazy(() => import("@/pages/hr/HrLeavePage"));
+const HrPayslipPage = lazy(() => import("@/pages/hr/HrPayslipPage"));
 const HrEmployeesPage = lazy(() => import("@/pages/hr/HrEmployeesPage"));
 const HrAccessLogPage = lazy(() => import("@/pages/hr/HrAccessLogPage"));
 const HrSettingsPage = lazy(() => import("@/pages/hr/HrSettingsPage"));
@@ -129,6 +131,8 @@ function App() {
               <Route path="attendance" element={<HrAttendancePage />} />
               <Route path="payroll" element={<HrPayrollPage />} />
               <Route path="khata" element={<HrKhataPage />} />
+              <Route path="leave" element={<HrLeavePage />} />
+              <Route path="payslip/:id" element={<HrPayslipPage />} />
               <Route path="employees" element={<AdminOnly><HrEmployeesPage /></AdminOnly>} />
               <Route path="access-log" element={<AdminOnly><HrAccessLogPage /></AdminOnly>} />
               <Route path="settings" element={<AdminOnly><HrSettingsPage /></AdminOnly>} />

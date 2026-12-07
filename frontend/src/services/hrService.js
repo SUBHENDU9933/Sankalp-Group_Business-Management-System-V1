@@ -136,3 +136,25 @@ export const reviewAttendance = async (id, status, note) =>
   unwrap(await supabase.rpc("hr_admin_review_attendance", { p_id: id, p_status: status || null, p_note: note || null }));
 export const markAttendance = async (employeeId, date, status, note) =>
   unwrap(await supabase.rpc("hr_admin_mark_attendance", { p_employee_id: employeeId, p_date: date, p_status: status, p_note: note || null }));
+
+// ---- leave -------------------------------------------------------------------
+export const leaveRequests = async (employeeId) => {
+  let q = supabase.from("hr_leave_requests").select("*").order("created_at", { ascending: false }).limit(200);
+  if (employeeId) q = q.eq("employee_id", employeeId);
+  return unwrap(await q) || [];
+};
+export const applyLeave = async ({ from, to, type, reason }) =>
+  unwrap(await supabase.rpc("hr_apply_leave", { p_from: from, p_to: to, p_type: type, p_reason: reason }));
+export const cancelMyLeave = async (id) => unwrap(await supabase.rpc("hr_cancel_my_leave", { p_leave_id: id }));
+export const decideLeave = async (id, approve, note) => unwrap(await supabase.rpc("hr_decide_leave", { p_leave_id: id, p_approve: approve, p_note: note || null }));
+export const leaveDays = (from, to) => (from && to && to >= from ? Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / 864e5) + 1 : 0);
+
+// ---- payroll actions (admin) --------------------------------------------------
+export const generatePayroll = async ({ employeeId, month, year, incentive = 0, bonus = 0, overtime = 0, extraDeductions = 0, notes = null }) =>
+  unwrap(await supabase.rpc("hr_generate_payroll", { p_employee_id: employeeId, p_month: month, p_year: year, p_incentive: Number(incentive) || 0, p_bonus: Number(bonus) || 0, p_overtime: Number(overtime) || 0, p_extra_deductions: Number(extraDeductions) || 0, p_notes: notes || null }));
+export const generatePayrollAll = async (month, year) => unwrap(await supabase.rpc("hr_generate_payroll_all", { p_month: month, p_year: year }));
+export const payPayroll = async ({ id, amount, mode, ref, date }) =>
+  unwrap(await supabase.rpc("hr_pay_payroll", { p_payroll_id: id, p_amount: Number(amount), p_mode: mode, p_ref: ref || null, p_date: date || null }));
+export const payrollById = async (id) => unwrap(await supabase.from("hr_payroll").select("*").eq("id", id).maybeSingle());
+export const addLedgerEntry = async ({ employeeId, date, type, amount, mode, ref, description, createdBy }) =>
+  unwrap(await supabase.from("hr_ledger").insert({ created_by: createdBy || null, employee_id: employeeId, entry_date: date, entry_type: type, amount: Number(amount), payment_mode: mode || null, transfer_ref: ref || null, description: description || null }).select().single());

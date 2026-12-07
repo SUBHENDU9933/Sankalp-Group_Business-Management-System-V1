@@ -3,7 +3,7 @@ import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Plus, Upload, Download, ChevronDown, FileSpreadsheet, ChevronLeft, ChevronRight } from "lucide-react";
-import { updateLeadStatus, requestDelete, cancelDeleteRequest, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
+import { fetchLeadById, updateLeadStatus, requestDelete, cancelDeleteRequest, bulkUpdateLeads, bulkAddCoAssignee } from "@/services/leadService";
 import { fetchProfiles } from "@/services/profileService";
 import { fetchLeadPaymentTotals } from "@/services/leadPaymentService";
 import { fetchLeadSegment, fetchAllLeadSegment, fetchActiveLeadKpis } from "@/services/leadSegmentService";
@@ -20,7 +20,7 @@ import LeadBulkActionBar from "@/components/leads/LeadBulkActionBar";
 import LeadImportDialog from "@/components/leads/LeadImportDialog";
 import { exportLeadsCSV, downloadLeadTemplate } from "@/utils/leadCsv";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { deleteMessage, deleteItems, bulkDeleteMessage } from "@/services/deleteService";
 
 export default function LeadsPage() {
@@ -210,6 +210,12 @@ export default function LeadsPage() {
     } catch (e) { toast.error(e.message || "Export failed"); }
   };
   const openDetails = (lead) => { setActiveLead(lead); setDetailsOpen(true); };
+  // Deep link: /leads?lead=<id> opens that lead (used by Field Visits → Old visits and notifications).
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    const id = searchParams.get("lead") || searchParams.get("lead_id");
+    if (id) fetchLeadById(id).then((l) => { if (l) openDetails(l); }).catch(() => {});
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const openEdit = (lead) => {
     if (!can("leads", "edit")) { toast.error("You do not have permission to edit leads"); return; }
     setEditLead(lead); setFormOpen(true); setDetailsOpen(false);

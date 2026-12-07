@@ -35,6 +35,7 @@ const ACT_STYLE = {
   call: [PhoneCall, "bg-emerald-50 text-emerald-600"],
   status_change: [Layers, "bg-blue-50 text-[#0F5BD7]"],
   followup: [CalendarClock, "bg-orange-50 text-orange-500"],
+  legacy_visit: [MapPin, "bg-violet-50 text-violet-600"],
   note: [StickyNote, "bg-amber-50 text-amber-600"],
 };
 const actStyle = (t) => ACT_STYLE[t] || (String(t).startsWith("schedule") ? [CalendarDays, "bg-violet-50 text-violet-600"] : [History, "bg-slate-100 text-slate-500"]);
@@ -255,7 +256,7 @@ export default function MLeadDetail() {
                     </div>
                     <Card className="flex-1 p-3 mb-3 min-w-0">
                       <div className="flex justify-between gap-2">
-                        <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{String(a.type).replace(/_/g, " ")}</div>
+                        <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{a.type === "legacy_visit" ? "Site visit (old HR app)" : String(a.type).replace(/_/g, " ")}</div>
                         <div className="text-[11px] text-slate-400 whitespace-nowrap">{timeAgo(a.created_at)}</div>
                       </div>
                       {a.content && <div className="text-[14px] text-slate-800 mt-1 whitespace-pre-line break-words">{a.content}</div>}

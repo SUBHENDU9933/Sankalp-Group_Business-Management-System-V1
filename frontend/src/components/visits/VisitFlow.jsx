@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, MapPin, Navigation, Phone, ImagePlus, Loader2, CheckCircle2, Plus, Trash2, Check, AlertTriangle } from "lucide-react";
+import { Camera, MapPin, Navigation, Phone, ImagePlus, Loader2, CheckCircle2, Plus, Trash2, Check, AlertTriangle, MessageCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { STAGES, DriveThumb, when, timeOnly } from "@/components/visits/visitUi";
@@ -193,12 +193,47 @@ function Finish({ v, kind, flush, onDone }) {
   );
 }
 
+function WhatsAppUpdate({ v }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const phone = String(phoneOf(v) || "").replace(/\D/g, "").slice(-10);
+  const build = async () => {
+    const [r, sn] = await Promise.all([fetchReport(v.id).catch(() => null), fetchSnags(v.id).catch(() => [])]);
+    const d = r?.data || {};
+    const open = sn.filter((x) => x.status === "open");
+    const lines = [
+      `Hello ${(nameOf(v) || "").split(" ")[0]}, here is today's update for your ${v.project?.project_name || "home interior"}:`,
+      d.progress_pct != null ? `• Work done: about ${d.progress_pct}%` : null,
+      d.stages?.length ? `• Going on now: ${d.stages.join(", ")}` : null,
+      open.length ? `• Being fixed: ${open.map((x) => x.title).join("; ")}` : null,
+      r?.next_visit_date ? `• Next visit: ${new Date(`${r.next_visit_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : null,
+      "— Team Sankalp",
+    ].filter(Boolean);
+    setText(lines.join("\n")); setOpen(true);
+  };
+  if (!phone) return null;
+  return (
+    <div className="mt-4">
+      {!open ? <button onClick={build} className="h-10 inline-flex items-center gap-2 rounded-xl bg-white dark:bg-slate-900 px-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300 ring-1 ring-emerald-200 dark:ring-emerald-900" data-testid="visit-wa-update"><MessageCircle className="h-4 w-4" />Send update to customer on WhatsApp</button>
+        : (<div className="space-y-2">
+          <label className="block text-xs text-emerald-900/70 dark:text-emerald-200/70">Check the message before sending. You can change anything.</label>
+          <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} className={cn(field, "text-sm")} />
+          <div className="flex gap-2">
+            <a href={`https://wa.me/91${phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white"><MessageCircle className="h-4 w-4" />Open WhatsApp</a>
+            <button onClick={() => setOpen(false)} className="h-10 rounded-xl px-4 text-sm font-medium text-slate-600">Cancel</button>
+          </div>
+        </div>)}
+    </div>
+  );
+}
+
 function DoneSummary({ v }) {
   return (
     <section className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 p-5 text-sm text-emerald-900 dark:text-emerald-200" data-testid="visit-done">
       <div className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-4 w-4" />Finished{v.completed_at ? ` ${when(v.completed_at)}` : ""}</div>
       {v.outcome && <p className="mt-2">{v.outcome}</p>}
       {v.next_action && <p className="mt-1 text-emerald-800/80 dark:text-emerald-300/80">Next: {v.next_action}{v.next_action_date ? ` by ${new Date(`${v.next_action_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</p>}
+      {v.category === "project_visit" && <WhatsAppUpdate v={v} />}
     </section>
   );
 }

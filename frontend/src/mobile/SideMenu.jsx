@@ -4,8 +4,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   X, Home, Users, UserCheck, CalendarDays, Calculator, Hammer, ReceiptText, FileCheck2,
-  Bell, Activity, LayoutGrid, LogOut, ChevronRight,
-} from "lucide-react";
+  Bell, Activity, LayoutGrid, LogOut, ChevronRight, MapPinned } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { disablePush } from "@/mobile/push";
@@ -31,6 +30,7 @@ export default function SideMenu({ open, onClose, unread = 0 }) {
     ["Leads", Users, "/m/leads", can("leads", "view")],
     ["Customers", UserCheck, "/m/customers", can("customers", "view")],
     ["Schedule", CalendarDays, "/m/schedule", true],
+    ["Field Visits", MapPinned, "/m/visits", true],
     ["Estimates", Calculator, "/m/estimates", can("estimates", "view")],
     ["Projects", Hammer, "/m/projects", can("projects", "view")],
     ["Receipts", ReceiptText, "/m/receipts", can("receipts", "view")],

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { LayoutDashboard, Users, UserCheck, ReceiptText, Hammer, Truck, ShieldCheck, UsersRound, Calculator, FileCheck2, Trash2, Activity, Sun, Moon, FileSignature, Send, BarChart3, UserCircle, LogOut, ChevronDown, Archive, CalendarDays, Settings2, Inbox, Contact, CalendarCheck2, Wallet, BookOpenText, IdCard } from "lucide-react";
+import { LayoutDashboard, Users, UserCheck, ReceiptText, Hammer, Truck, ShieldCheck, UsersRound, Calculator, FileCheck2, Trash2, Activity, Sun, Moon, FileSignature, Send, BarChart3, UserCircle, LogOut, ChevronDown, Archive, CalendarDays, Settings2, Inbox, Contact, CalendarCheck2, Wallet, BookOpenText, IdCard, MapPinned } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { Logo } from "@/lib/brand";
@@ -23,6 +23,7 @@ const NAV = [
   { to: "/leads/unassigned", label: "Unassigned Leads", icon: Inbox, testid: "nav-unassigned-leads" },
   { to: "/leads/lost", label: "Lost Leads", icon: Archive, testid: "nav-lost-leads" },
   { to: "/schedule", label: "Schedule", icon: CalendarDays, testid: "nav-schedule" },
+  { to: "/field-visits", label: "Field Visits", icon: MapPinned, testid: "nav-field-visits" },
   { to: "/estimates", label: "Estimates", icon: Calculator, testid: "nav-estimates" },
   { to: "/customers", label: "Customers", icon: UserCheck, testid: "nav-customers" },
   { to: "/projects", label: "Projects", icon: Hammer, testid: "nav-projects" },

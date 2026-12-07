@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Clock, MapPin, Navigation, Phone, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getLeadFileBlob } from "@/services/googleDriveService";
+import { getLeadFileThumbUrl } from "@/services/googleDriveService";
 import { nameOf, addressOf, mapsLink, phoneOf, PURPOSE } from "@/services/visitService";
 
 export const STAGES = {
@@ -16,14 +16,15 @@ export const STAGE_ORDER = ["today", "upcoming", "report", "done"];
 export const when = (t) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 export const timeOnly = (t) => new Date(t).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
 
-// Thumbnail for a Drive file (private) — fetched through the BMS Drive function.
-export function useDriveThumb(bmsFileId) {
+// Thumbnail for a Drive file (private) — Google Drive's own small image, through the BMS Drive function
+// (~25 KB instead of the full photo). Cached for the session in googleDriveService.
+export function useDriveThumb(bmsFileId, size = 400) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
-    let alive = true; let made = null;
-    if (bmsFileId) getLeadFileBlob(bmsFileId).then((b) => { if (!alive) return; made = URL.createObjectURL(b); setUrl(made); }).catch(() => {});
-    return () => { alive = false; if (made) URL.revokeObjectURL(made); };
-  }, [bmsFileId]);
+    let alive = true;
+    if (bmsFileId) getLeadFileThumbUrl(bmsFileId, size).then((u) => { if (alive && u) setUrl(u); });
+    return () => { alive = false; };
+  }, [bmsFileId, size]);
   return url;
 }
 

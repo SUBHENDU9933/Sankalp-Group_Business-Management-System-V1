@@ -6,6 +6,7 @@
 //  * New action "move_lead_to_customer" { lead_id, customer_id } — idempotent.
 //  * Leads that are not customers behave exactly as before ("SANKALP BMS / LEADS / <name - phone>").
 //  * New action "purge_lead" { lead_id } (Admin, lead already in Trash) — 2026-12-03.
+//  * New action "thumb" { file_id, size } — small image from Google Drive's own thumbnail (2026-12-08).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -605,6 +606,35 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.from("bms_files").insert([metadata]).select("*").single();
       if (error) throw new Error("Drive upload succeeded, but BMS file registration failed: " + error.message);
       return json({ provider: "google_drive", ...data, bms_file_id: data.id });
+    }
+
+    // 2026-12-08: small image for grids/previews. Google Drive makes the thumbnail; we only pass it through
+    // after the same lead-access check, so files stay private. size = longest side in px (64–1600).
+    // A full photo is 3–9 MB; a 400px thumbnail is ~25 KB, a 1600px preview ~400 KB.
+    if (action === "thumb") {
+      if (!fileId) return json({ error: "BMS file reference is missing" }, 400);
+      const px = Math.min(1600, Math.max(64, size || 400));
+      const { data: file, error } = await db
+        .from("bms_files")
+        .select("id,file_type,drive_file_id,lead_id")
+        .eq("id", fileId)
+        .eq("scope_type", "lead")
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!file?.drive_file_id) return json({ error: "File not found or access denied" }, 404);
+      await getLeadAccess(db, bearer, file.lead_id);
+      const connection = await getConnection(db);
+      const accessToken = await decrypt(connection.access_token_encrypted);
+      const meta = await drive("/files/" + encodeURIComponent(file.drive_file_id) + "?fields=thumbnailLink", accessToken);
+      if (!meta?.thumbnailLink) return json({ error: "No thumbnail", no_thumbnail: true }, 404);
+      const link = String(meta.thumbnailLink).replace(/=s\d+(-[a-z]+)?$/i, "") + "=s" + px;
+      const t = await fetch(link, { headers: { Authorization: "Bearer " + accessToken } });
+      if (!t.ok) return json({ error: "No thumbnail", no_thumbnail: true }, 404);
+      return new Response(t.body, {
+        status: 200,
+        headers: { "Content-Type": t.headers.get("content-type") || "image/jpeg", "Cache-Control": "private, max-age=86400", ...CORS },
+      });
     }
 
     if (action === "download" || action === "preview") {

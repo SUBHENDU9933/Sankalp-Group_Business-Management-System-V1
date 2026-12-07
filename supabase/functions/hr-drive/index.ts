@@ -290,6 +290,17 @@ Deno.serve(async (req: Request) => {
       if (action === "legacy_attendance") return json(await legacyAttendance(Math.min(Number(body.limit) || 10, 30)));
       if (action === "legacy_cvs") return json(await legacyCvs());
       if (action === "legacy_photos") return json(await legacyPhotos());
+      if (action === "probe_thumb") {
+        // Internal check: size of Drive's own thumbnail for one file (no file content is returned).
+        const meta = await drive("/files/" + encodeURIComponent(String(body.drive_file_id || "")) + "?fields=size,thumbnailLink,hasThumbnail");
+        if (!meta.thumbnailLink) return json({ original: Number(meta.size || 0), thumbnail: null });
+        const out: Record<string, number | string> = { original: Number(meta.size || 0) };
+        for (const px of [400, 1600]) {
+          const r = await fetch(String(meta.thumbnailLink).replace(/=s\d+(-[a-z]+)?$/i, "") + "=s" + px, { headers: { Authorization: "Bearer " + await accessToken() } });
+          out["s" + px] = r.ok ? (await r.arrayBuffer()).byteLength : "http " + r.status;
+        }
+        return json(out);
+      }
       if (action === "legacy_visits") return json(await legacyVisits(Math.min(Number(body.limit) || 8, 30)));
       return json({ error: "unknown action" }, 400);
     }

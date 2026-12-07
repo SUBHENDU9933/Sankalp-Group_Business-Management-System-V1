@@ -11,7 +11,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { fetchLeadById, updateLead, updateLeadStatus } from "@/services/leadService";
 import { fetchLeadActivities, addLeadActivity, logLeadCallOutcome } from "@/services/leadActivityService";
 import { claimUnassignedLead, claimLostLead, loseUnassignedLead } from "@/services/leadSegmentService";
-import { fetchLeadFiles, uploadLeadFile, downloadLeadFile } from "@/services/googleDriveService";
+import { fetchLeadFiles, uploadLeadFile, downloadLeadFile, previewLeadImage } from "@/services/googleDriveService";
 import ConvertLeadWizard from "@/components/leads/ConvertLeadWizard";
 import { LEAD_STATUSES, formatINR } from "@/utils/format";
 import {
@@ -290,7 +290,7 @@ export default function MLeadDetail() {
             {files === null ? <div className="py-8 grid place-items-center"><Spinner /></div> : files.length === 0 ? <Empty icon={ImageIcon} title="No files yet" /> : (
               <Card className="divide-y divide-slate-100">
                 {files.map((f) => (
-                  <button key={f.id} onClick={() => downloadLeadFile({ fileId: f.id, preview: true }).catch((e) => toast.error(e.message))} className="w-full flex items-center gap-3 p-3.5 text-left active:bg-slate-50">
+                  <button key={f.id} onClick={() => (String(f.file_type || "").startsWith("image/") ? previewLeadImage(f.id) : downloadLeadFile({ fileId: f.id, preview: true })).catch((e) => toast.error(e.message))} className="w-full flex items-center gap-3 p-3.5 text-left active:bg-slate-50">
                     <div className="w-10 h-10 rounded-xl bg-blue-50 grid place-items-center shrink-0">{/image|jpe?g|png|webp|heic/i.test(f.file_type || f.file_name || "") ? <ImageIcon className="w-5 h-5 text-[#0F5BD7]" /> : <FileText className="w-5 h-5 text-[#0F5BD7]" />}</div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[14px] font-medium text-slate-900 truncate">{f.file_name}</div>

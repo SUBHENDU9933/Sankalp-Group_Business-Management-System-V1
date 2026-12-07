@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from "@/components/ui/sheet";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onConvert, profiles = [], onAssigneesChanged, onCallOutcome, onLeadUpdated }) {
   const { user } = useAuth();
   const [tab, setTab] = useState("overview");
+  const [planOpen, setPlanOpen] = useState(false);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
@@ -310,7 +312,8 @@ export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onC
                 </div>
               )}
             </div>
-            <Button onClick={openSchedule} variant="outline" className="rounded-none border-violet-300 text-violet-700 hover:bg-violet-50 h-9 text-xs tracking-widest uppercase font-semibold"><CalendarDays className="w-3.5 h-3.5 mr-1.5" />Meeting</Button>
+            <Button onClick={() => setPlanOpen(true)} variant="outline" className="rounded-none border-violet-300 text-violet-700 hover:bg-violet-50 h-9 text-xs tracking-widest uppercase font-semibold" data-testid="lead-plan-visit"><CalendarDays className="w-3.5 h-3.5 mr-1.5" />Visit / Meeting</Button>
+            <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} who={{ type: "lead", id: lead.id, name: lead.name, phone: lead.phone, address: [lead.area, lead.location].filter(Boolean).join(", ") }} />
             <a href={`tel:${phoneClean}`} className="inline-flex items-center gap-1.5 px-3 h-9 bg-stone-900 hover:bg-stone-800 text-white text-xs tracking-widest uppercase font-semibold" data-testid="details-call"><Phone className="w-3.5 h-3.5" /> Call</a>
             <a href={`https://wa.me/${phoneClean}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-xs tracking-widest uppercase font-semibold" data-testid="details-whatsapp"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
             <Button onClick={() => onEdit(lead)} disabled={lead.is_locked} variant="outline" className="rounded-none border-stone-300 h-9 text-xs tracking-widest uppercase font-semibold" data-testid="details-edit"><Pencil className="w-3.5 h-3.5 mr-1.5" />Edit</Button>

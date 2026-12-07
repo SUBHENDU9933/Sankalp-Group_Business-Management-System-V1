@@ -94,6 +94,7 @@ export default function SchedulePage() {
   const [dateTab, setDateTab] = useState("today"), [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState("list"), [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState("date_asc");
+  const [kindTab, setKindTab] = useState("all"), [partyTab, setPartyTab] = useState("all");
   const [filters, setFilters] = useState({
     owner: "", assignedBy: "", manager: "", status: "", type: "", mode: "", priority: "", lead: "", calendar: "", from: "", to: ""
   });
@@ -196,6 +197,11 @@ export default function SchedulePage() {
     });
   }, [rows, dateTab]);
 
+  // Visits = site visits (Field Visits page); Meetings = in person; Video = online.
+  const kindOk = (s) => kindTab === "all" ? true
+    : kindTab === "visits" ? ["lead_visit", "project_visit"].includes(s.category)
+    : kindTab === "video" ? s.category === "meeting" && (s.meeting_type === "video_meeting" || s.mode === "digital")
+    : s.category === "meeting" && s.meeting_type !== "video_meeting" && s.mode !== "digital";
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const result = dateFiltered.filter(s => {
@@ -216,7 +222,8 @@ export default function SchedulePage() {
         (!filters.type || s.meeting_type === filters.type) &&
         (!filters.mode || s.mode === filters.mode) &&
         (!filters.priority || s.priority === filters.priority) &&
-        (!filters.lead || s.lead_id === filters.lead) && dateOk;
+        (!filters.lead || s.lead_id === filters.lead) && dateOk && kindOk(s) &&
+        (partyTab === "all" || (partyTab === "customer" ? !!(s.customer_id || s.project_id) : !!s.lead_id && !s.customer_id));
     });
     return [...result].sort((a, b) => {
       if (sort === "date_desc") return new Date(b.start_at) - new Date(a.start_at);
@@ -224,7 +231,7 @@ export default function SchedulePage() {
       if (sort === "customer") return String(leadMap.get(a.lead_id)?.name || a.title).localeCompare(String(leadMap.get(b.lead_id)?.name || b.title));
       return new Date(a.start_at) - new Date(b.start_at);
     });
-  }, [dateFiltered, query, filters, sort, leadMap]);
+  }, [dateFiltered, query, filters, sort, leadMap, kindTab, partyTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -427,6 +434,20 @@ export default function SchedulePage() {
             const count = key === "today" ? stats.today : key === "scheduled" ? rows.filter(s => new Date(s.start_at) >= new Date() && !["completed","cancelled","customer_cancelled","no_show"].includes(s.status)).length : key === "next3" ? rows.filter(s => new Date(s.start_at) >= startDay(new Date()) && new Date(s.start_at) < addDays(startDay(new Date()),3)).length : key === "next7" ? rows.filter(s => new Date(s.start_at) >= startDay(new Date()) && new Date(s.start_at) < addDays(startDay(new Date()),7)).length : key === "previous" ? rows.filter(s => new Date(s.start_at) < startDay(new Date())).length : rows.length;
             return <button key={key} onClick={() => setDateTab(key)} className={`min-w-[110px] flex-1 px-4 py-3.5 border-r last:border-r-0 text-left transition-colors ${dateTab === key ? "bg-blue-700 text-white" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}><div className="text-xs font-bold">{name}</div><div className={`text-[11px] mt-0.5 ${dateTab === key ? "text-blue-100" : "text-slate-400"}`}>{count} meetings</div></button>;
           })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4" data-testid="schedule-kind-chips">
+        <div className="flex flex-wrap gap-2">
+          {[["all", "All"], ["visits", "Site visits"], ["meetings", "Meetings"], ["video", "Video calls"]].map(([k, l]) => (
+            <button key={k} onClick={() => setKindTab(k)} aria-pressed={kindTab === k} className={`h-9 px-4 rounded-full text-sm font-semibold border transition-colors ${kindTab === k ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900" : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"}`}>{l}</button>
+          ))}
+          {kindTab === "visits" && <a href="/field-visits" className="h-9 px-3 inline-flex items-center text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline">Open Field Visits →</a>}
+        </div>
+        <div className="inline-flex rounded-full border border-slate-200 dark:border-slate-700 p-0.5 text-sm">
+          {[["all", "Everyone"], ["lead", "Leads"], ["customer", "Customers"]].map(([k, l]) => (
+            <button key={k} onClick={() => setPartyTab(k)} aria-pressed={partyTab === k} className={`h-8 px-3.5 rounded-full font-medium ${partyTab === k ? "bg-blue-700 text-white" : "text-slate-600 dark:text-slate-300"}`}>{l}</button>
+          ))}
         </div>
       </div>
 

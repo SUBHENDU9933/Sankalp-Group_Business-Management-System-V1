@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Plus, ArrowLeft, Wallet, TrendingDown, TrendingUp, MoreVertical, Pencil, Trash2,
-  ReceiptText, Calendar, MapPin,
+  ReceiptText, Calendar, MapPin, CalendarDays,
 } from "lucide-react";
 import {
   fetchProjectById, fetchExpensesByProject, createExpense, updateProject,
@@ -47,6 +48,7 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -94,12 +96,14 @@ export default function ProjectDetailPage() {
 
   return (
     <div data-testid="project-detail-page">
+      <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} defaultHow="visit" who={project.customer ? { type: "customer", id: project.customer_id || project.customer.id, name: project.customer.name, phone: project.customer.phone, address: project.location || project.customer.address, projectId: project.id } : null} />
       <PageHeader
         subtitle={`Project · ${project.customer?.name || ""}`}
         title={project.project_name}
         actions={
           <>
             <Link to="/projects"><Button variant="outline" className="rounded-none border-stone-300"><ArrowLeft className="w-4 h-4 mr-1" />All Projects</Button></Link>
+            <Button onClick={() => setPlanOpen(true)} variant="outline" className="rounded-none border-stone-300" data-testid="project-plan-visit"><CalendarDays className="w-4 h-4 mr-1" />Visit / Meeting</Button>
             <Button onClick={() => setEditOpen(true)} variant="outline" className="rounded-none border-stone-300" data-testid="project-edit-button"><Pencil className="w-4 h-4 mr-1" />Edit</Button>
             <Button onClick={() => setExpenseOpen(true)} className="rounded-none bg-orange-500 hover:bg-orange-600 text-white" data-testid="expense-add-button"><Plus className="w-4 h-4" />Add Expense</Button>
             {isAdmin && (

@@ -90,3 +90,27 @@ export const setSnagStatus = async (id, status) =>
 export const deleteSnag = async (id) => unwrap(await supabase.from("schedule_snags").delete().eq("id", id));
 
 export { getPosition };
+
+// ---- plan a visit / meeting ------------------------------------------------------------------
+export const PURPOSES = {
+  lead: { visit: ["site_visit", "measurement_visit"] },
+  customer: { visit: ["project_review", "measurement_visit", "material_check", "handover_snag"] },
+  meeting: ["office_meeting", "customer_home", "design_presentation", "estimate_discussion", "material_discussion", "follow_up"],
+  video: ["video_meeting", "design_presentation", "estimate_discussion"],
+};
+export const PURPOSE_LABEL = {
+  ...PURPOSE, office_meeting: "At our office", customer_home: "At their home", design_presentation: "Design presentation",
+  estimate_discussion: "Estimate discussion", material_discussion: "Material discussion", follow_up: "Follow-up", video_meeting: "Video meeting",
+};
+export const fetchTeam = async () => unwrap(await supabase.from("profiles").select("id,full_name,role").eq("is_active", true).order("full_name")) || [];
+export const searchPeople = async (term) => {
+  const t = term.trim(); if (t.length < 3) return [];
+  const digits = t.replace(/\D/g, "");
+  const leadQ = supabase.from("leads").select("id,name,phone,location,status").is("deleted_at", null).limit(6);
+  const custQ = supabase.from("customers").select("id,name,phone,address,linked_lead_id").is("deleted_at", null).limit(6);
+  const [l, c] = await Promise.all(digits.length >= 5 ? [leadQ.ilike("phone", `%${digits.slice(-10)}%`), custQ.ilike("phone", `%${digits.slice(-10)}%`)] : [leadQ.ilike("name", `%${t}%`), custQ.ilike("name", `%${t}%`)]);
+  return [...(c.data || []).map((x) => ({ type: "customer", ...x })), ...(l.data || []).filter((x) => x.status !== "converted").map((x) => ({ type: "lead", ...x }))];
+};
+export const customerProjects = async (customerId) => unwrap(await supabase.from("projects").select("id,project_name,location,status").eq("customer_id", customerId).is("deleted_at", null).order("created_at", { ascending: false })) || [];
+export const createUnplannedVisit = async ({ leadId, customerId, projectId, meetingType, address }) =>
+  unwrap(await supabase.rpc("create_unplanned_visit", { p_lead_id: leadId || null, p_customer_id: customerId || null, p_project_id: projectId || null, p_meeting_type: meetingType, p_address: address || null }));

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { toast } from "sonner";
 import {
   Phone, MessageCircle, Pencil, MapPin, IndianRupee, Home, User, CalendarClock, StickyNote, History, PhoneCall,
@@ -51,6 +52,7 @@ export default function MLeadDetail() {
   const { user, isAdmin } = useAuth();
   const { can } = usePermissions();
   const [lead, setLead] = useState(undefined);
+  const [planOpen, setPlanOpen] = useState(false);
   const [acts, setActs] = useState(null);
   const [files, setFiles] = useState(null);
   const [tab, setTab] = useState("details");
@@ -202,6 +204,8 @@ export default function MLeadDetail() {
             </div>
           </div>
           {lead.reminder_note && <div className="mt-2 text-[13px] rounded-xl bg-amber-50 text-amber-800 px-3 py-2">📝 {lead.reminder_note}</div>}
+          {!isLost && lead.status !== "converted" && <button onClick={() => setPlanOpen(true)} className="mt-3 w-full h-11 rounded-xl ring-1 ring-slate-200 text-[14px] font-semibold text-[#16213E] inline-flex items-center justify-center gap-2" data-testid="m-lead-plan-visit"><CalendarClock className="w-4 h-4" />Visit / Meeting</button>}
+          <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} mobileBase="/m" who={{ type: "lead", id: lead.id, name: lead.name, phone: lead.phone, address: [lead.area, lead.location].filter(Boolean).join(", ") }} />
         </Card>
 
         {/* Pool / lost / converted banners */}

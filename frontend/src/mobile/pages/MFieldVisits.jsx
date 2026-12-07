@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { MapPinned } from "lucide-react";
+import { MapPinned, Plus } from "lucide-react";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { cn } from "@/lib/utils";
 import { SubHeader, Spinner } from "@/mobile/ui";
 import { VisitCard, STAGES, STAGE_ORDER } from "@/components/visits/visitUi";
@@ -14,6 +15,7 @@ export function MFieldVisits() {
   const [params, setParams] = useSearchParams();
   const kind = params.get("kind") === "project_visit" ? "project_visit" : "lead_visit";
   const [stage, setStage] = useState("today");
+  const [planOpen, setPlanOpen] = useState(false);
   const [rows, setRows] = useState(null);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   useEffect(() => {
@@ -26,7 +28,8 @@ export function MFieldVisits() {
 
   return (
     <div data-screen="1" className="min-h-screen bg-[#F3F6FB] pb-10">
-      <SubHeader title="Field visits" onBack={() => nav("/m/")} />
+      <SubHeader title="Field visits" onBack={() => nav("/m/")} right={<button onClick={() => setPlanOpen(true)} className="h-9 mr-1 inline-flex items-center gap-1 rounded-full bg-[#16213E] px-3.5 text-sm font-semibold text-white" data-testid="m-fv-new"><Plus className="h-4 w-4" />New</button>} />
+      <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} defaultHow="visit" mobileBase="/m" />
       <div className="px-4 pt-3 space-y-3">
         <div className="grid grid-cols-2 rounded-2xl bg-white p-1 ring-1 ring-slate-200/70" role="tablist">
           {[["lead_visit", "Lead visits"], ["project_visit", "Project visits"]].map(([k, l]) => (

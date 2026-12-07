@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { MapPinned, Loader2 } from "lucide-react";
+import { MapPinned, Loader2, Plus } from "lucide-react";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -26,6 +27,7 @@ export default function FieldVisitsPage() {
   const [who, setWho] = useState("all");
   const [rows, setRows] = useState(null);
   const [open, setOpen] = useState(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
   const load = () => {
@@ -52,7 +54,8 @@ export default function FieldVisitsPage() {
 
   return (
     <div>
-      <PageHeader subtitle="On site" title="Field visits" />
+      <PageHeader subtitle="On site" title="Field visits" actions={<button onClick={() => setPlanOpen(true)} className="h-10 inline-flex items-center gap-2 rounded-lg bg-[#16213E] px-4 text-sm font-semibold text-white" data-testid="fv-new"><Plus className="h-4 w-4" />New visit</button>} />
+      <PlanVisitDialog open={planOpen} onOpenChange={(o) => { setPlanOpen(o); if (!o) load(); }} defaultHow="visit" />
       <PageBody className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Visit type">
           {KINDS.map(([k, label, sub]) => {

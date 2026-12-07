@@ -30,7 +30,14 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
   const token = req.headers.get("x-internal-push-token") || "";
-  const { data: cfg } = await db.rpc("get_push_config", { candidate: token });
+  // Many reminders fire at once; the config lookup can fail under that burst, so retry before giving up.
+  let cfg: { public_key?: string; private_key?: string } | null = null;
+  for (let i = 0; i < 4; i++) {
+    const { data, error } = await db.rpc("get_push_config", { candidate: token });
+    if (!error) { cfg = data; break; }
+    console.error("get_push_config failed", i, error.message);
+    await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+  }
   if (!cfg?.private_key) return json({ error: "unauthorized" }, 401);
 
   let body: { notification_id?: string } = {};

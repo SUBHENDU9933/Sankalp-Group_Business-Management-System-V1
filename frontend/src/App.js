@@ -43,6 +43,8 @@ const HrMyPage = lazy(() => import("@/pages/hr/HrMyPage"));
 const HrAttendancePage = lazy(() => import("@/pages/hr/HrAttendancePage"));
 const HrPayrollPage = lazy(() => import("@/pages/hr/HrPayrollPage"));
 const HrKhataPage = lazy(() => import("@/pages/hr/HrKhataPage"));
+const HrRecruitmentPage = lazy(() => import("@/pages/hr/HrRecruitmentPage"));
+const CareersPage = lazy(() => import("@/pages/CareersPage"));
 const HrLeavePage = lazy(() => import("@/pages/hr/HrLeavePage"));
 const HrPayslipPage = lazy(() => import("@/pages/hr/HrPayslipPage"));
 const HrEmployeesPage = lazy(() => import("@/pages/hr/HrEmployeesPage"));
@@ -93,6 +95,8 @@ function App() {
         <Route path="/approve/:token" element={<PublicApprovePage />} />
         <Route path="/approve-app/:token" element={<PublicApprovePage />} />
         <Route path="/sign/:token" element={<PublicSignAgreementPage />} />
+        <Route path="/careers" element={<Suspense fallback={<div className="min-h-screen bg-[#F6F4F0]" />}><CareersPage /></Suspense>} />
+        <Route path="/careers/:code" element={<Suspense fallback={<div className="min-h-screen bg-[#F6F4F0]" />}><CareersPage /></Suspense>} />
         <Route path="/hr/*" element={<Suspense fallback={<div className="min-h-screen bg-[#16213E]" />}><HrApp /></Suspense>} />
         <Route path="/m/*" element={<Suspense fallback={<div className="min-h-screen bg-[#F3F6FB]" />}><MobileApp /></Suspense>} />
         <Route element={<PublicOnly />}><Route path="/login" element={<LoginPage />} /></Route>
@@ -134,6 +138,7 @@ function App() {
               <Route path="leave" element={<HrLeavePage />} />
               <Route path="payslip/:id" element={<HrPayslipPage />} />
               <Route path="employees" element={<AdminOnly><HrEmployeesPage /></AdminOnly>} />
+              <Route path="recruitment" element={<AdminOnly><HrRecruitmentPage /></AdminOnly>} />
               <Route path="access-log" element={<AdminOnly><HrAccessLogPage /></AdminOnly>} />
               <Route path="settings" element={<AdminOnly><HrSettingsPage /></AdminOnly>} />
             </Route>

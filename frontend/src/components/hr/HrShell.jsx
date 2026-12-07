@@ -14,6 +14,7 @@ const TABS = [
 ];
 const ADMIN_TABS = [
   { to: "/people/employees", label: "Employees" },
+  { to: "/people/recruitment", label: "Recruitment" },
   { to: "/people/access-log", label: "Salary view log" },
   { to: "/people/settings", label: "Office & attendance" },
 ];

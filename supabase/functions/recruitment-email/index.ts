@@ -1,6 +1,7 @@
 // recruitment-email — applicant emails at each step, copied from the HRMS function (same design and wording).
 // Called only by the database trigger private.hr_application_email (header x-hr-drive-key).
-// Needs secrets SMTP_USER + SMTP_PASSWORD (Gmail app password for care.sankalpgrp@gmail.com); until then it records "SMTP not configured".
+// Gmail app password for care.sankalpgrp@gmail.com: secrets SMTP_USER/SMTP_PASSWORD, or private.hr_mail_config.
+// { kind: "test" } sends a sample "submitted" email to the HR mailbox itself.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
@@ -8,9 +9,9 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SMTP_HOST = Deno.env.get("SMTP_HOST") || "smtp.gmail.com";
 const SMTP_PORT = Number(Deno.env.get("SMTP_PORT") || "465");
-const SMTP_USER = Deno.env.get("SMTP_USER") || "";
-const SMTP_PASSWORD = Deno.env.get("SMTP_PASSWORD") || "";
-const SMTP_FROM_EMAIL = Deno.env.get("SMTP_FROM_EMAIL") || SMTP_USER;
+// Gmail login: edge-function secrets if set, otherwise the private DB setting (private.hr_mail_config).
+let SMTP_USER = Deno.env.get("SMTP_USER") || "";
+let SMTP_PASSWORD = Deno.env.get("SMTP_PASSWORD") || "";
 const asciiSafe = (s: string) => s.replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/•/g, "|").replace(/[^\x00-\x7F]/g, "");
 const SMTP_FROM_NAME = asciiSafe(Deno.env.get("SMTP_FROM_NAME") || "Sankalp Group - HR");
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -73,8 +74,20 @@ Deno.serve(async (req: Request) => {
   const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const { data: keyOk } = await db.rpc("hr_drive_key_ok", { p_key: req.headers.get("x-hr-drive-key") || "" });
   if (!keyOk) return json({ ok: false, error: "forbidden" }, 403);
+  if (!SMTP_USER || !SMTP_PASSWORD) {
+    const { data: cfg } = await db.rpc("hr_mail_config");
+    if (cfg?.user && cfg?.password) { SMTP_USER = cfg.user; SMTP_PASSWORD = String(cfg.password).replace(/\s+/g, ""); }
+  }
+  const SMTP_FROM_EMAIL = Deno.env.get("SMTP_FROM_EMAIL") || SMTP_USER;
   try {
     const { application_id, kind, force } = await req.json();
+    if (kind === "test") {
+      if (!SMTP_USER || !SMTP_PASSWORD) return json({ ok: false, error: "SMTP not configured" });
+      const built = build("submitted", { name: "Test Applicant", application_number: "APP-TEST-0000", job_title: "Test Position" });
+      const client = new SMTPClient({ connection: { hostname: SMTP_HOST, port: SMTP_PORT, tls: true, auth: { username: SMTP_USER, password: SMTP_PASSWORD } } });
+      try { await client.send({ from: `${SMTP_FROM_NAME} <${SMTP_FROM_EMAIL}>`, to: SMTP_USER, subject: "[Test] " + built.subject, content: built.text, html: built.html }); await client.close(); return json({ ok: true, test: true }); }
+      catch (e) { return json({ ok: false, error: String((e as Error)?.message || e) }); }
+    }
     if (!application_id || !VALID_KINDS.includes(kind)) return json({ ok: false, error: "Invalid application_id or kind" }, 400);
     const q = await db.from("hr_job_applications").select("*,job_opening:hr_job_openings(title)").eq("id", application_id).single();
     if (q.error || !q.data) return json({ ok: false, error: "Application not found" }, 404);

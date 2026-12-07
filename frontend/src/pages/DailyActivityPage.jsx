@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip, ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Clock, Search, X, ExternalLink } from "lucide-react";
+import { Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip, ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Clock, Search, X, ExternalLink, MapPin } from "lucide-react";
 import { fetchDailyActivity } from "@/services/auditService";
 import { fetchLeadById } from "@/services/leadService";
 import LeadDetailsSheet from "@/components/leads/LeadDetailsSheet";
@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 
 // What each kind of activity looks like. Order = order of the chips.
 const KINDS = {
+  checkin:   { label: "Check-ins", one: "Check-in",  icon: Clock,          cls: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  visit:     { label: "Site visits", one: "Site visit", icon: MapPin,        cls: "bg-teal-50 text-teal-800 border-teal-200" },
   call:      { label: "Calls", one: "Call",        icon: Phone,          cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   followup:  { label: "Follow-ups", one: "Follow-up",   icon: CalendarClock,  cls: "bg-sky-50 text-sky-700 border-sky-200" },
   note:      { label: "Notes", one: "Note",        icon: StickyNote,     cls: "bg-amber-50 text-amber-700 border-amber-200" },
@@ -43,6 +45,9 @@ const LINKS = {
   customers: (id) => `/customers/${id}`,
   projects: (id) => `/projects/${id}`,
   vendors: (id) => `/vendors/${id}`,
+  schedules: (id) => `/field-visits?visit=${id}`,
+  hr_attendance: () => "/people/attendance",
+  hr_legacy_visits: () => "/field-visits?kind=old",
 };
 
 // Dates are handled as IST calendar days (YYYY-MM-DD).

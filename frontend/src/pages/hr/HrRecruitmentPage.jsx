@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { Panel, Loading, Empty } from "@/components/hr/hrUi";
+import { hrDriveBlobUrl } from "@/services/hrService";
 
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
 export const STAGES = [
@@ -120,6 +121,12 @@ function Applicant({ a, job, onClose, onChanged }) {
     supabase.from("hr_application_status_history").select("*").eq("application_id", a.id).order("changed_at").then(({ data }) => setHist(data || []));
   }, [a]);
   const openCv = async () => {
+    if (a.cv_drive_file_id) {
+      const w = window.open("", "_blank");
+      const u = await hrDriveBlobUrl("cv", a.id);
+      if (u && w) w.location.href = u; else { w?.close(); toast.error("Couldn't open the CV."); }
+      return;
+    }
     if (a.cv_path) {
       try { const { signedUrl } = unwrap(await supabase.storage.from("hr-cvs").createSignedUrl(a.cv_path, 300)); window.open(signedUrl, "_blank", "noopener"); }
       catch (e) { toast.error(e.message); }
@@ -151,13 +158,15 @@ function Applicant({ a, job, onClose, onChanged }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <a href={`tel:${a.phone}`} className="h-9 inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-slate-200 dark:ring-slate-700"><Phone className="h-4 w-4" />{a.phone}</a>
           <a href={wa} target="_blank" rel="noreferrer" className="h-9 inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200"><MessageCircle className="h-4 w-4" />WhatsApp</a>
-          {(a.cv_path || a.cv_url) && <button onClick={openCv} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white" data-testid="hr-open-cv"><FileText className="h-4 w-4" />Open CV<ExternalLink className="h-3.5 w-3.5 opacity-70" /></button>}
+          {(a.cv_drive_file_id || a.cv_path || a.cv_url) && <button onClick={openCv} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white" data-testid="hr-open-cv"><FileText className="h-4 w-4" />Open CV<ExternalLink className="h-3.5 w-3.5 opacity-70" /></button>}
         </div>
         <dl className="mt-5 text-sm divide-y divide-slate-100 dark:divide-slate-800">
           {row("Experience", a.experience_years != null && (Number(a.experience_years) === 0 ? "Fresher" : `${Number(a.experience_years)} ${Number(a.experience_years) === 1 ? "year" : "years"}`))}
           {row("Education", a.education)}{row("Works at", a.current_company)}{row("Lives in", a.current_address)}
           {row("Expects", a.expected_salary && `₹${Number(a.expected_salary).toLocaleString("en-IN")}/month`)}{row("Email", a.email)}
         </dl>
+        {a.last_email_status && <p className={cn("mt-3 text-xs", a.last_email_status === "sent" ? "text-emerald-700" : a.last_email_status === "failed" ? "text-amber-700" : "text-slate-500")}>
+          Last email ({String(a.last_emailed_kind || "").replace(/_/g, " ")}): {a.last_email_status === "sent" ? "sent" : a.last_email_status === "failed" ? `not sent — ${a.last_email_error === "SMTP not configured" ? "email sending isn't set up yet" : a.last_email_error}` : "sending…"}</p>}
         {a.cover_note && <blockquote className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-sm text-slate-700 dark:text-slate-300">{a.cover_note}</blockquote>}
 
         {showInterview && <section className="mt-6 space-y-3">

@@ -21,6 +21,7 @@ import AssigneeManager from "@/components/leads/AssigneeManager";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import LeadFilesPanel from "@/components/files/LeadFilesPanel";
+import { OldImg } from "@/components/visits/OldVisits";
 import { cn } from "@/lib/utils";
 
 export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onConvert, profiles = [], onAssigneesChanged, onCallOutcome, onLeadUpdated }) {
@@ -499,7 +500,7 @@ function ActivityRow({ a }) {
         ) : (
           <div className="text-sm text-stone-900 mt-1 whitespace-pre-wrap">{a.content}</div>
         ))}
-        {a.type === "legacy_visit" && Array.isArray(meta.site_photos) && meta.site_photos.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2">{meta.site_photos.slice(0, 6).map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="block h-14 w-14 overflow-hidden border border-stone-200"><img src={u} alt="Site photo" loading="lazy" className="h-full w-full object-cover" /></a>)}{meta.site_photos.length > 6 && <span className="text-xs text-stone-500 self-center">+{meta.site_photos.length - 6}</span>}</div>}
+        {a.type === "legacy_visit" && Array.isArray(meta.site_photos) && meta.site_photos.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2">{meta.site_photos.slice(0, 6).map((u, i) => <div key={i} className="block h-14 w-14 overflow-hidden border border-stone-200">{meta.legacy_visit_id ? <OldImg visitId={meta.legacy_visit_id} kind="photo" idx={i} src={u} alt="Site photo" className="h-full w-full object-cover" /> : <img src={u} alt="Site photo" loading="lazy" className="h-full w-full object-cover" />}</div>)}{meta.site_photos.length > 6 && <span className="text-xs text-stone-500 self-center">+{meta.site_photos.length - 6}</span>}</div>}
         {a.type.startsWith("schedule_") && meta.meeting_type && <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-stone-500"><span>{String(meta.meeting_type).replace(/_/g, " ")}</span>{meta.mode && <span>· {meta.mode}</span>}{meta.status && <span>· {String(meta.status).replace(/_/g, " ")}</span>}</div>}
         {actor && <div className="text-xs text-stone-500 mt-1 inline-flex items-center gap-1"><UserRound className="w-3 h-3" />{actor}</div>}
       </div>

@@ -15,7 +15,7 @@ const tidy = (s) => (s || "").replace(/\s+/g, " ").trim().replace(/\b\w/g, (c) =
 const STATUS = { lost: "Lost lead", converted: "Customer", quotation_given: "Quotation given", floor_plan_site_info: "Floor plan / site info", site_visit: "Site visit", contacted: "Contacted", new: "New", need_followup: "Follow-up", not_contacted: "Not contacted", estimate_to_be_created: "Estimate to make" };
 
 const isPublicDrive = (u) => /googleusercontent\.com\//.test(u || "");
-function OldImg({ visitId, kind, idx, src, alt, className }) {
+export function OldImg({ visitId, kind, idx, src, alt, className }) {
   const [url, setUrl] = useState(isPublicDrive(src) ? src : null);
   useEffect(() => {
     if (isPublicDrive(src)) return undefined;

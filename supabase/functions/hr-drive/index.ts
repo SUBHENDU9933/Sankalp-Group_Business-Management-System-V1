@@ -10,6 +10,7 @@
 //                         when switch 'selfie_retention' is on, Drive selfies older than 6 months are deleted
 //   legacy_attendance     old HRMS check-in selfies → Drive (HRMS copy is left alone)
 //   legacy_cvs            old HRMS CVs → Drive
+//   legacy_photos         old HRMS employee photos → Drive (HR/Employees), applicant photos → hr-cvs bucket
 //   legacy_visits         old HRMS visit photos + selfies → the lead's own Drive folder (registered in bms_files)
 //
 // Drive layout: SANKALP BMS / HR / Attendance / YYYY-MM, SANKALP BMS / HR / Recruitment / CVs,
@@ -210,6 +211,37 @@ async function legacyCvs() {
   return out;
 }
 
+// Last HRMS-hosted pictures before HRMS is removed: employee photos → Drive (HR/Employees),
+// applicant photos → BMS private bucket hr-cvs (the Recruitment page reads photo_path from there).
+async function legacyPhotos() {
+  const out = { employees: 0, applicants: 0, errors: [] as string[] };
+  const { data: emps } = await db.from("hr_employees").select("id,full_name,employee_code,photo_url").not("photo_url", "is", null).is("photo_drive_file_id", null);
+  for (const e of emps || []) {
+    try {
+      const did = driveIdOf(e.photo_url);
+      const parent = await hrFolder("Employees");
+      const name = `${e.employee_code || ""} ${e.full_name}`.trim();
+      const f = did ? await copy(did, parent, name + ".jpg") : await (async () => { const b = await fetchBytes(e.photo_url); return upload(parent, `${name}.${extOf(b.mime, e.photo_url)}`, b.mime, b.data); })();
+      const { error } = await db.from("hr_employees").update({ photo_drive_file_id: f.id }).eq("id", e.id);
+      if (error) throw new Error(error.message);
+      out.employees++;
+    } catch (x) { out.errors.push(`employee ${e.id}: ${(x as Error).message}`); }
+  }
+  const { data: apps } = await db.from("hr_job_applications").select("id,photo_url").not("photo_url", "is", null).is("photo_path", null);
+  for (const a of apps || []) {
+    try {
+      const b = await fetchBytes(a.photo_url);
+      const path = `applications/${a.id}/photo.${extOf(b.mime, a.photo_url)}`;
+      const { error: ue } = await db.storage.from("hr-cvs").upload(path, b.data, { contentType: b.mime, upsert: true });
+      if (ue) throw new Error(ue.message);
+      const { error } = await db.from("hr_job_applications").update({ photo_path: path }).eq("id", a.id);
+      if (error) throw new Error(error.message);
+      out.applicants++;
+    } catch (x) { out.errors.push(`applicant ${a.id}: ${(x as Error).message}`); }
+  }
+  return out;
+}
+
 async function legacyVisits(limit: number) {
   const out = { copied: 0, to_leads: 0, errors: [] as string[] };
   const { data: items, error } = await db.rpc("hr_drive_legacy_queue", { p_limit: limit });
@@ -257,6 +289,7 @@ Deno.serve(async (req: Request) => {
       if (action === "sweep") return json(await sweep());
       if (action === "legacy_attendance") return json(await legacyAttendance(Math.min(Number(body.limit) || 10, 30)));
       if (action === "legacy_cvs") return json(await legacyCvs());
+      if (action === "legacy_photos") return json(await legacyPhotos());
       if (action === "legacy_visits") return json(await legacyVisits(Math.min(Number(body.limit) || 8, 30)));
       return json({ error: "unknown action" }, 400);
     }

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   ChevronLeft, Phone, CalendarClock, StickyNote, ArrowRightLeft, UserPlus, Users, CalendarCheck, Paperclip,
   ReceiptText, Calculator, UserCheck, Hammer, Wallet, FileSignature, Truck, Trash2, RotateCcw, Pencil, Circle, Activity, Clock,
+  MapPin,
 } from "lucide-react";
 import { fetchDailyActivity } from "@/services/auditService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +16,8 @@ import { todayIST, fmtTime, fmtDate } from "@/mobile/ui";
 
 // kind → [label, icon, colour, soft background]
 const KINDS = {
+  checkin: ["Check-ins", Clock, "#047857", "#ecfdf5"],
+  visit: ["Site visits", MapPin, "#0f766e", "#f0fdfa"],
   call: ["Calls", Phone, "#059669", "#ecfdf5"],
   followup: ["Follow-ups", CalendarClock, "#0284c7", "#f0f9ff"],
   note: ["Notes", StickyNote, "#d97706", "#fffbeb"],

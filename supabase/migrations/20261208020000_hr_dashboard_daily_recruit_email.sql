@@ -1,0 +1,11 @@
+-- Applied to the database on 8 Dec 2026 (see live definitions; this file records what was added):
+-- * public.dashboard_hr_summary()            dashboard HR card + Action Center counts (no salary, no PIN)
+-- * public.get_daily_activity(...)           now also lists check-ins ('checkin') and site visits ('visit', incl. old HRMS visits);
+--                                            lead timeline 'legacy_visit' rows are left out to avoid doubles
+-- * public.hr_check_application_status(..)   public /careers/status lookup (application no. + phone or email)
+-- * private.hr_application_email() trigger   on hr_job_applications → edge function recruitment-email
+--                                            (submitted, shortlisted, interview_scheduled/rescheduled, selected, rejected)
+-- * public.old_visit_file(..), private.hr_drive_call(..), private.hr_drive_move_tick()
+--                                            one-off copy of old HRMS files to Drive via edge function hr-drive
+--                                            (cron 'hr-drive-move' removes itself when done; nightly cron 'hr-drive-sweep')
+-- Edge functions: hr-drive, recruitment-email (verify_jwt off; both check x-hr-drive-key or the caller's own login).

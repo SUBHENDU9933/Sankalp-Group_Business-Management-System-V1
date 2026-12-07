@@ -1,0 +1,3 @@
+-- Applied 8 Dec 2026: /careers now uses the HRMS application form and status page design.
+-- hr_job_applications.photo_path; public.hr_check_duplicate_application(uuid,text,text); public.hr_submit_application_v2(jsonb)
+-- (photo + location required, duplicate is a warning the applicant can skip, like HRMS). See live definitions.

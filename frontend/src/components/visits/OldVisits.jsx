@@ -5,6 +5,7 @@ import { ArrowLeft, History, Loader2, MapPin, Phone, Search, User } from "lucide
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { hrDriveBlobUrl } from "@/services/hrService";
 
 // Site visits recorded in the old HR app (HRMS), read-only. Desktop and phone share this.
 const fetchOldVisits = async () => { const { data, error } = await supabase.rpc("old_field_visits"); if (error) throw error; return data || []; };
@@ -12,6 +13,18 @@ const when = (t) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkat
 const monthKey = (t) => new Date(t).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
 const tidy = (s) => (s || "").replace(/\s+/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\B\w+/g, (w) => w.toLowerCase());
 const STATUS = { lost: "Lost lead", converted: "Customer", quotation_given: "Quotation given", floor_plan_site_info: "Floor plan / site info", site_visit: "Site visit", contacted: "Contacted", new: "New", need_followup: "Follow-up", not_contacted: "Not contacted", estimate_to_be_created: "Estimate to make" };
+
+const isPublicDrive = (u) => /googleusercontent\.com\//.test(u || "");
+function OldImg({ visitId, kind, idx, src, alt, className }) {
+  const [url, setUrl] = useState(isPublicDrive(src) ? src : null);
+  useEffect(() => {
+    if (isPublicDrive(src)) return undefined;
+    let alive = true;
+    hrDriveBlobUrl("old_visit_file", `${visitId}|${kind}|${idx}`).then((u) => alive && setUrl(u || src)).catch(() => alive && setUrl(src));
+    return () => { alive = false; };
+  }, [visitId, kind, idx, src]);
+  return url ? <img src={url} alt={alt} loading="lazy" className={className} /> : <div className={cn(className, "bg-slate-100 dark:bg-slate-800")} />;
+}
 
 function Detail({ v, mobile, onBack }) {
   const leadHref = v.customer_id ? (mobile ? `/m/customers/${v.customer_id}` : `/customers/${v.customer_id}`) : v.lead_id ? (mobile ? `/m/leads/${v.lead_id}` : `/leads?lead=${v.lead_id}`) : null;
@@ -29,6 +42,7 @@ function Detail({ v, mobile, onBack }) {
         {v.phone && <a href={`tel:${v.phone.split(/[/,]/)[0].trim()}`} className="h-9 inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-slate-200 dark:ring-slate-700"><Phone className="h-4 w-4" />{v.phone}</a>}
         {v.lat != null && <a href={`https://www.google.com/maps?q=${v.lat},${v.lng}`} target="_blank" rel="noreferrer" className="h-9 inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-slate-200 dark:ring-slate-700"><MapPin className="h-4 w-4" />Where the selfie was taken</a>}
         {leadHref && <Link to={leadHref} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-[#16213E] px-3 text-sm font-semibold text-white"><User className="h-4 w-4" />Open {v.customer_id ? "customer" : "lead"}</Link>}
+        {v.lead_id && <span className="self-center text-xs text-slate-500">These photos are also in the {v.customer_id ? "customer" : "lead"}'s Files.</span>}
       </div>
       {v.lead_id ? <p className="text-sm text-slate-500">Linked to {v.customer_id ? "customer" : "lead"} <b className="text-slate-700 dark:text-slate-200">{tidy(v.lead_name)}</b>{v.lead_status && !v.customer_id ? ` · ${STATUS[v.lead_status] || v.lead_status}` : ""}</p>
         : <p className="text-sm text-amber-700">Not linked to any lead.</p>}
@@ -39,8 +53,8 @@ function Detail({ v, mobile, onBack }) {
       <section>
         <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Photos <span className="font-normal text-slate-400">{(v.photos || []).length}</span></h3>
         <div className={cn("mt-2 grid gap-2", mobile ? "grid-cols-3" : "grid-cols-4")}>
-          {v.selfie && <a href={v.selfie} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded-lg bg-slate-100"><img src={v.selfie} alt="Visit selfie" loading="lazy" className="h-full w-full object-cover" /><span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">Selfie</span></a>}
-          {(v.photos || []).map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-lg bg-slate-100"><img src={u} alt={`Site photo ${i + 1}`} loading="lazy" className="h-full w-full object-cover" /></a>)}
+          {v.selfie && <div className="relative block aspect-square overflow-hidden rounded-lg bg-slate-100"><OldImg visitId={v.id} kind="selfie" idx={0} src={v.selfie} alt="Visit selfie" className="h-full w-full object-cover" /><span className="absolute left-1 top-1 rounded bg-black/60 px-1.5 text-[10px] text-white">Selfie</span></div>}
+          {(v.photos || []).map((u, i) => <div key={i} className="block aspect-square overflow-hidden rounded-lg bg-slate-100"><OldImg visitId={v.id} kind="photo" idx={i} src={u} alt={`Site photo ${i + 1}`} className="h-full w-full object-cover" /></div>)}
         </div>
       </section>
     </div>
@@ -91,7 +105,7 @@ export default function OldVisits({ mobile = false }) {
                   </div>
                   {r.place && <div className="mt-2 text-sm text-slate-600 dark:text-slate-300 truncate"><MapPin className="inline h-3.5 w-3.5 -mt-0.5 mr-1 text-slate-400" />{r.place}</div>}
                   {(r.photos || []).length > 0 && <div className="mt-3 flex gap-1.5">
-                    {r.photos.slice(0, 4).map((u, i) => <img key={i} src={u} alt="" loading="lazy" className="h-14 w-14 rounded-md object-cover bg-slate-100" />)}
+                    {r.photos.slice(0, 4).map((u, i) => <OldImg key={i} visitId={r.id} kind="photo" idx={i} src={u} alt="" className="h-14 w-14 rounded-md object-cover bg-slate-100" />)}
                     {r.photos.length > 4 && <span className="h-14 w-14 grid place-items-center rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-500">+{r.photos.length - 4}</span>}
                   </div>}
                 </button>))}

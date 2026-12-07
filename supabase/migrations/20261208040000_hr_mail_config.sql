@@ -1,0 +1,3 @@
+-- Applied 8 Dec 2026: Gmail login for recruitment-email kept in private.hr_mail_config (id=1: smtp_user, smtp_password),
+-- read only through public.hr_mail_config() (service_role). The password itself is NOT stored in this repo.
+-- Edge-function secrets SMTP_USER/SMTP_PASSWORD, if set, take priority.

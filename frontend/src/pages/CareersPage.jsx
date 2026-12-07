@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Briefcase, CheckCircle2, Clock, FileUp, IndianRupee, Loader2, MapPin } from "lucide-react";
+import { ArrowLeft, Briefcase, CheckCircle2, Clock, FileUp, IndianRupee, Loader2, MapPin, Search } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ function Shell({ children }) {
       <header style={{ background: NAVY }} className="text-white">
         <div className="mx-auto max-w-5xl px-5 py-5 flex items-center justify-between">
           <Link to="/careers" className="font-display text-lg font-bold tracking-tight">Sankalp Group</Link>
-          <a href="https://sankalpinterior.com" className="text-sm text-white/70 hover:text-white">sankalpinterior.com</a>
+          <div className="flex items-center gap-5"><Link to="/careers/status" className="text-sm text-white/80 hover:text-white">Check status</Link><a href="https://sankalpinterior.com" className="hidden sm:inline text-sm text-white/70 hover:text-white">sankalpinterior.com</a></div>
         </div>
       </header>
       {children}
@@ -106,7 +106,8 @@ function ApplyForm({ job }) {
       <CheckCircle2 className="h-9 w-9 text-emerald-600" />
       <h2 className="mt-3 font-display text-2xl font-bold text-slate-900">Application sent</h2>
       <p className="mt-2 text-slate-600">Thank you, {f.name.split(" ")[0]}. We'll call you on {f.phone} to fix an interview.</p>
-      <p className="mt-4 text-sm text-slate-500">Your application number is <b className="text-slate-800 tabular-nums">{done}</b>. Keep it if you need to call us.</p>
+      <p className="mt-4 text-sm text-slate-500">Your application number is <b className="text-slate-800 tabular-nums">{done}</b>. We've also emailed it to {f.email}.</p>
+      <Link to="/careers/status" className="mt-4 inline-block text-sm font-semibold text-[#1D4ED8]">Check your application status</Link>
     </div>
   );
 
@@ -116,7 +117,7 @@ function ApplyForm({ job }) {
       <label className="block min-w-0"><Label>Full name</Label><input required value={f.name} onChange={set("name")} className={cn(input, "mt-1")} autoComplete="name" /></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block min-w-0"><Label>Mobile number</Label><input required inputMode="tel" value={f.phone} onChange={set("phone")} className={cn(input, "mt-1")} placeholder="98xxxxxxxx" autoComplete="tel" /></label>
-        <label className="block min-w-0"><Label opt>Email</Label><input type="email" value={f.email} onChange={set("email")} className={cn(input, "mt-1")} autoComplete="email" /></label>
+        <label className="block min-w-0"><Label>Email</Label><input required type="email" value={f.email} onChange={set("email")} className={cn(input, "mt-1")} autoComplete="email" /></label>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="block min-w-0"><Label>Experience (years)</Label><input required type="number" min="0" max="50" step="0.5" inputMode="decimal" value={f.experience} onChange={set("experience")} className={cn(input, "mt-1")} placeholder="0 if fresher" /></label>
@@ -180,8 +181,71 @@ function JobPage({ code }) {
   );
 }
 
+const STATUS_TEXT = {
+  new: ["Application received", "Our HR team will review it soon."],
+  shortlisted: ["Shortlisted", "Good news. We'll contact you about the next step."],
+  interview_scheduled: ["Interview fixed", "Please come a few minutes early."],
+  interviewed: ["Interview done", "We'll let you know the result soon."],
+  selected: ["Selected", "Congratulations! HR will call you with joining details."],
+  joined: ["Joined", "Welcome to Sankalp Group."],
+  rejected: ["Not selected this time", "Thank you for applying. We wish you the best."],
+  withdrawn: ["Withdrawn", "This application is closed."],
+};
+const MODE_TEXT = { in_person: "At our office", phone: "Phone call", video: "Video call" };
+
+function StatusPage() {
+  const [f, setF] = useState({ number: "", contact: "" });
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState(undefined);
+  useEffect(() => { document.title = "Application status — Sankalp Group careers"; }, []);
+  const check = async (e) => {
+    e.preventDefault(); setBusy(true);
+    try { setR(unwrap(await supabase.rpc("hr_check_application_status", { p_number: f.number, p_contact: f.contact })) || null); }
+    catch { setR(null); } finally { setBusy(false); }
+  };
+  const st = r && (STATUS_TEXT[r.status] || [r.status, ""]);
+  return (
+    <Shell>
+      <main className="mx-auto max-w-5xl px-5 py-8">
+        <Link to="/careers" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft className="h-4 w-4" />All roles</Link>
+        <h1 className="mt-5 font-display text-[34px] leading-tight font-bold tracking-tight text-slate-900">Check your application</h1>
+        <div className="mt-6 grid gap-8 lg:grid-cols-[380px_1fr] items-start">
+          <form onSubmit={check} className="rounded-2xl bg-white p-6 ring-1 ring-slate-200 space-y-4" data-testid="status-form">
+            <label className="block min-w-0"><Label>Application number</Label><input required value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="APP-2026-SKD-1A2B3" className={cn(input, "mt-1 uppercase")} /></label>
+            <label className="block min-w-0"><Label>Mobile number or email</Label><input required value={f.contact} onChange={(e) => setF({ ...f, contact: e.target.value })} className={cn(input, "mt-1")} /></label>
+            <button disabled={busy} className="h-12 w-full inline-flex items-center justify-center gap-2 rounded-lg text-[15px] font-semibold text-white disabled:opacity-60" style={{ background: NAVY }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}Check status</button>
+            <p className="text-xs text-slate-500">Details show only when the number and your mobile or email match.</p>
+          </form>
+          <div aria-live="polite">
+            {r === null && <div className="rounded-2xl bg-white p-6 ring-1 ring-amber-200 text-slate-700">No application matches these details. Check the number in your email and try again.</div>}
+            {r && (
+              <div className="rounded-2xl bg-white ring-1 ring-slate-200 overflow-hidden" data-testid="status-result">
+                <div className="px-6 py-5 text-white" style={{ background: NAVY }}>
+                  <div className="text-sm text-white/70">{r.job_title}</div>
+                  <div className="mt-1 font-display text-2xl font-bold">{r.name}</div>
+                  <div className="mt-1 text-xs text-white/60 tabular-nums">{r.application_number} · applied {new Date(r.applied_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div><div className="font-display text-xl font-bold text-slate-900">{st[0]}</div><p className="text-slate-600">{st[1]}</p></div>
+                  {r.status === "interview_scheduled" && r.interview_date && <dl className="grid grid-cols-3 gap-3 rounded-xl bg-[#F6F4F0] p-4 text-sm">
+                    <div><dt className="text-slate-500">Date</dt><dd className="font-semibold text-slate-900">{new Date(`${r.interview_date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</dd></div>
+                    <div><dt className="text-slate-500">Time</dt><dd className="font-semibold text-slate-900">{r.interview_time ? String(r.interview_time).slice(0, 5) : "—"}</dd></div>
+                    <div><dt className="text-slate-500">How</dt><dd className="font-semibold text-slate-900">{MODE_TEXT[r.interview_mode] || "—"}</dd></div>
+                  </dl>}
+                  {r.joining_date && ["selected", "joined"].includes(r.status) && <p className="text-sm text-slate-700">Joining date: <b>{new Date(`${r.joining_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</b></p>}
+                  <p className="text-sm text-slate-500">Questions? Email care.sankalpgrp@gmail.com</p>
+                </div>
+              </div>)}
+          </div>
+        </div>
+      </main>
+    </Shell>
+  );
+}
+
 export default function CareersPage() {
   const { code } = useParams();
   useEffect(() => { if (!code) document.title = "Careers — Sankalp Group"; }, [code]);
+  if (code === "status") return <StatusPage />;
   return code ? <JobPage code={code} /> : <JobList />;
 }

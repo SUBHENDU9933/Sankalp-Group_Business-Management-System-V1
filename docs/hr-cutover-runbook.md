@@ -24,10 +24,17 @@ select (select count(*) from hr_attendance where legacy_hrms_id is null) att,
 3. `select private.hr_import_from_staging(<new staging id>);` — upserts on `legacy_hrms_id`, so it is safe to re-run.
 4. Compare counts HRMS vs BMS for employees, attendance, payroll, ledger, applications.
 5. `select private.link_legacy_visits();` — old HRMS visits go onto the matching lead timelines (phone match).
-6. Deploy the `send-push` edge function from this branch (phone taps on visit / leave / pay notifications open the right screen).
-7. Turn on reminders:
+6. Copy files of any new HRMS visits/check-ins to Drive: `select cron.schedule('hr-drive-move', '* * * * *', $$select private.hr_drive_move_tick()$$);` (it removes itself when done).
+7. Deploy the `send-push` edge function from this branch (phone taps on visit / leave / pay notifications open the right screen).
+8. Turn on reminders:
    `update hr_switches set enabled = true where key in ('checkin_reminders','visit_reminders');`
-8. Merge `hr-merge-phase1` to `main` (rollback point = the main commit before the merge). Owner says "live করো" first.
+9. Merge `hr-merge-phase1` to `main` (rollback point = the main commit before the merge). Owner says "live করো" first.
+
+## Email to applicants
+Set edge-function secrets SMTP_USER=care.sankalpgrp@gmail.com and SMTP_PASSWORD=<Gmail app password> in Supabase (BMS project). Until then emails are recorded as "SMTP not configured".
+
+## Selfie 6-month rule
+Switch `selfie_retention` in hr_switches turns it on (nightly sweep deletes Drive selfies older than 6 months).
 
 ## Needs owner permission (not done yet)
 - Drive edge-function change: Drive subfolders 01–07, moving check-in selfies and CVs to Drive, 6-month selfie retention.

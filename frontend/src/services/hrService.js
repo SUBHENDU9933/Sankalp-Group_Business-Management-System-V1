@@ -27,7 +27,7 @@ export const generateRecoveryCodes = async () => unwrap(await supabase.rpc("hr_a
 
 // ---- today's check-in (no PIN needed) ----------------------------------------
 export const myCheckInToday = async () =>
-  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,location_label,is_admin_entry,under_review,notes").eq("date", todayIST()).maybeSingle());
+  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,selfie_drive_file_id,location_label,is_admin_entry,under_review,notes").eq("date", todayIST()).maybeSingle());
 
 // ---- people ------------------------------------------------------------------
 export const listEmployees = async () =>
@@ -39,7 +39,7 @@ export const updateEmployee = async (id, patch) =>
 
 // ---- attendance --------------------------------------------------------------
 export const attendanceRange = async (from, to, employeeId) => {
-  let q = supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,is_admin_entry,under_review,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,notes").gte("date", from).lte("date", to).order("date");
+  let q = supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,is_admin_entry,under_review,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,selfie_drive_file_id,notes").gte("date", from).lte("date", to).order("date");
   if (employeeId) q = q.eq("employee_id", employeeId);
   return unwrap(await q);
 };
@@ -104,8 +104,25 @@ export async function checkIn({ employeeId, blob, pos }) {
 
 // A short-lived link to a selfie (private bucket). Older HRMS selfies still use their public link.
 const signedCache = new Map();
+// Files kept in the company Drive come through the hr-drive function, which checks who is asking.
+const driveCache = new Map();
+export async function hrDriveBlobUrl(action, id) {
+  const k = `${action}:${id}`;
+  if (driveCache.has(k)) return driveCache.get(k);
+  const p = (async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const base = process.env.REACT_APP_SUPABASE_URL;
+    const r = await fetch(`${base}/functions/v1/hr-drive`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token || ""}`, apikey: process.env.REACT_APP_SUPABASE_ANON_KEY || "" }, body: JSON.stringify({ action, id }) });
+    if (!r.ok) { driveCache.delete(k); return null; }
+    return URL.createObjectURL(await r.blob());
+  })();
+  driveCache.set(k, p);
+  return p;
+}
+
 export async function selfieUrl(row) {
   if (!row) return null;
+  if (row.selfie_drive_file_id) { const u = await hrDriveBlobUrl("attendance_selfie", row.id); if (u) return u; }
   if (row.selfie_fallback_path) {
     const hit = signedCache.get(row.selfie_fallback_path);
     if (hit && hit.exp > Date.now()) return hit.url;
@@ -131,7 +148,7 @@ export const getSwitch = async (key) => (unwrap(await supabase.from("hr_switches
 export const setSwitch = async (key, enabled) =>
   unwrap(await supabase.from("hr_switches").update({ enabled, updated_at: new Date().toISOString() }).eq("key", key).select().single());
 export const reviewQueue = async () =>
-  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,notes,under_review,is_admin_entry,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path").eq("under_review", true).order("date", { ascending: false }).limit(100));
+  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,notes,under_review,is_admin_entry,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path,selfie_drive_file_id").eq("under_review", true).order("date", { ascending: false }).limit(100));
 export const reviewAttendance = async (id, status, note) =>
   unwrap(await supabase.rpc("hr_admin_review_attendance", { p_id: id, p_status: status || null, p_note: note || null }));
 export const markAttendance = async (employeeId, date, status, note) =>

@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { VisitCard, STAGES, STAGE_ORDER } from "@/components/visits/visitUi";
 import VisitFlow from "@/components/visits/VisitFlow";
+import OldVisits from "@/components/visits/OldVisits";
 import { fetchVisits, visitStage, fetchVisit } from "@/services/visitService";
 
 const KINDS = [["lead_visit", "Lead visits", "Before the job — see the site, take measurements"], ["project_visit", "Project visits", "During the job — progress, snags, handover"]];
@@ -22,7 +23,7 @@ const dayLabel = (ymd, today) => {
 export default function FieldVisitsPage() {
   const { isAdmin, isRM } = useAuth();
   const [params, setParams] = useSearchParams();
-  const kind = params.get("kind") === "project_visit" ? "project_visit" : "lead_visit";
+  const kind = ["project_visit", "old"].includes(params.get("kind")) ? params.get("kind") : "lead_visit";
   const [stage, setStage] = useState(params.get("stage") || "today");
   const [who, setWho] = useState("all");
   const [rows, setRows] = useState(null);
@@ -57,7 +58,7 @@ export default function FieldVisitsPage() {
       <PageHeader subtitle="On site" title="Field visits" actions={<button onClick={() => setPlanOpen(true)} className="h-10 inline-flex items-center gap-2 rounded-lg bg-[#16213E] px-4 text-sm font-semibold text-white" data-testid="fv-new"><Plus className="h-4 w-4" />New visit</button>} />
       <PlanVisitDialog open={planOpen} onOpenChange={(o) => { setPlanOpen(o); if (!o) load(); }} defaultHow="visit" />
       <PageBody className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2" role="tablist" aria-label="Visit type">
+        <div className="grid gap-3 sm:grid-cols-3" role="tablist" aria-label="Visit type">
           {KINDS.map(([k, label, sub]) => {
             const n = withStage.filter((x) => x.v.category === k && (x.stage === "today" || x.stage === "report")).length;
             return (
@@ -68,8 +69,14 @@ export default function FieldVisitsPage() {
               </button>
             );
           })}
+          <button role="tab" aria-selected={kind === "old"} onClick={() => setKind("old")} data-testid="fv-kind-old"
+            className={cn("text-left rounded-2xl border p-4 transition-colors", kind === "old" ? "border-[#16213E] bg-[#16213E] text-white" : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300")}>
+            <span className="font-display text-lg font-bold">Old visits</span>
+            <div className={cn("mt-0.5 text-sm", kind === "old" ? "text-white/60" : "text-slate-500")}>Recorded in the old HR app, before the move</div>
+          </button>
         </div>
 
+        {kind === "old" ? <OldVisits /> : (<>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Visit status">
             {STAGE_ORDER.map((s) => (
@@ -102,6 +109,7 @@ export default function FieldVisitsPage() {
               ))}
             </div>
           )}
+        </>)}
       </PageBody>
 
       <Sheet open={!!open} onOpenChange={(o) => { if (!o) { setOpen(null); params.delete("visit"); setParams(params, { replace: true }); } }}>

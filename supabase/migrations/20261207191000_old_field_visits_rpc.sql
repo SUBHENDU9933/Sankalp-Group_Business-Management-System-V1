@@ -1,0 +1,3 @@
+-- Field Visits → "Old visits": read-only list of HRMS visits (no HR PIN). Admin all, RM own + team, RE own.
+-- Lead link: owner-chosen match (private.hr_legacy_visit_lead_map) first, then phone match.
+-- Applied to the database as migration "old_field_visits_rpc" on 7 Dec 2026; see public.old_field_visits().

@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 import { SubHeader, Spinner } from "@/mobile/ui";
 import { VisitCard, STAGES, STAGE_ORDER } from "@/components/visits/visitUi";
 import VisitFlow from "@/components/visits/VisitFlow";
+import OldVisits from "@/components/visits/OldVisits";
 import { fetchVisits, fetchVisit, visitStage } from "@/services/visitService";
 
 // Business app: Field Visits list (/m/visits) and one visit (/m/visits/:id).
 export function MFieldVisits() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const kind = params.get("kind") === "project_visit" ? "project_visit" : "lead_visit";
+  const kind = ["project_visit", "old"].includes(params.get("kind")) ? params.get("kind") : "lead_visit";
   const [stage, setStage] = useState("today");
   const [planOpen, setPlanOpen] = useState(false);
   const [rows, setRows] = useState(null);
@@ -31,12 +32,13 @@ export function MFieldVisits() {
       <SubHeader title="Field visits" onBack={() => nav("/m/")} right={<button onClick={() => setPlanOpen(true)} className="h-9 mr-1 inline-flex items-center gap-1 rounded-full bg-[#16213E] px-3.5 text-sm font-semibold text-white" data-testid="m-fv-new"><Plus className="h-4 w-4" />New</button>} />
       <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} defaultHow="visit" mobileBase="/m" />
       <div className="px-4 pt-3 space-y-3">
-        <div className="grid grid-cols-2 rounded-2xl bg-white p-1 ring-1 ring-slate-200/70" role="tablist">
-          {[["lead_visit", "Lead visits"], ["project_visit", "Project visits"]].map(([k, l]) => (
+        <div className="grid grid-cols-3 rounded-2xl bg-white p-1 ring-1 ring-slate-200/70" role="tablist">
+          {[["lead_visit", "Lead"], ["project_visit", "Project"], ["old", "Old visits"]].map(([k, l]) => (
             <button key={k} role="tab" aria-selected={kind === k} onClick={() => { params.set("kind", k); setParams(params, { replace: true }); }}
               className={cn("h-10 rounded-xl text-sm font-semibold", kind === k ? "bg-[#16213E] text-white" : "text-slate-600")}>{l}</button>
           ))}
         </div>
+        {kind === "old" ? <div className="-mx-4"><OldVisits mobile /></div> : (<>
         <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4" role="tablist">
           {STAGE_ORDER.map((s) => (
             <button key={s} role="tab" aria-selected={stage === s} onClick={() => setStage(s)}
@@ -51,6 +53,7 @@ export function MFieldVisits() {
               action={<button onClick={() => nav(`/m/visits/${x.v.id}`)} className={cn("h-10 rounded-xl px-4 text-sm font-semibold", x.stage === "report" ? "bg-amber-500 text-white" : x.stage === "done" ? "ring-1 ring-slate-200 text-slate-700" : "bg-[#16213E] text-white")}>
                 {x.stage === "done" ? "View" : x.v.visit_started_at || x.stage === "report" ? "Write report" : x.stage === "today" ? "Start visit" : "Open"}</button>} />
           ))}
+        </>)}
       </div>
     </div>
   );

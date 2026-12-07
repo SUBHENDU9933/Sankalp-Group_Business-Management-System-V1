@@ -117,3 +117,7 @@ iframe[id^="webpack-dev-server-client-overlay"] {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* camera flash for the careers photo capture (copied from HRMS) */
+@keyframes sk-flash { 0% { opacity: 0; } 20% { opacity: 0.8; } 100% { opacity: 0; } }
+.sk-flash { position: fixed; inset: 0; background: white; pointer-events: none; animation: sk-flash 350ms ease-out forwards; z-index: 9999; }

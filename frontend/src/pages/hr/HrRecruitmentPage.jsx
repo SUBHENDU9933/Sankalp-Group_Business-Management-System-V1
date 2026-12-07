@@ -116,6 +116,12 @@ function Applicant({ a, job, onClose, onChanged }) {
   const [f, setF] = useState({});
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => {
+    setPhoto(null);
+    if (a.photo_path) supabase.storage.from("hr-cvs").createSignedUrl(a.photo_path, 600).then(({ data }) => setPhoto(data?.signedUrl || null));
+    else if (a.photo_url) setPhoto(a.photo_url);
+  }, [a.photo_path, a.photo_url]);
   useEffect(() => {
     setF({ interview_date: a.interview_date || "", interview_time: a.interview_time?.slice(0, 5) || "", interview_mode: a.interview_mode || "in_person", interviewer: a.interviewer || "", interview_feedback: a.interview_feedback || "", interview_rating: a.interview_rating || "", hr_notes: a.hr_notes || "", joining_date: a.joining_date || "" });
     supabase.from("hr_application_status_history").select("*").eq("application_id", a.id).order("changed_at").then(({ data }) => setHist(data || []));
@@ -152,7 +158,7 @@ function Applicant({ a, job, onClose, onChanged }) {
       <SheetContent className="w-full sm:max-w-lg overflow-y-auto" data-testid="hr-applicant">
         <SheetHeader className="text-left">
           <div className="flex items-center gap-2"><Stage s={a.status} /><span className="text-xs text-slate-400 tabular-nums">{a.application_number}</span></div>
-          <SheetTitle className="text-2xl">{a.name}</SheetTitle>
+          <div className="flex items-center gap-3">{photo && <img src={photo} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-slate-100" />}<SheetTitle className="text-2xl">{a.name}</SheetTitle></div>
           <SheetDescription>{job?.title} · applied {ago(a.applied_at)}</SheetDescription>
         </SheetHeader>
         <div className="mt-4 flex flex-wrap gap-2">

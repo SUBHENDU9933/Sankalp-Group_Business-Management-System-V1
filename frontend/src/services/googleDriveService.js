@@ -195,6 +195,40 @@ export const getLeadFileBlob = async (fileId) => {
   return response.blob();
 };
 
+// Small image made by Google Drive (size = longest side in px). A 400px thumbnail is ~25 KB and a
+// 1600px preview ~400 KB, against 3–9 MB for the original photo — this is what keeps Supabase egress low.
+// Kept in memory for the session so the same picture is not fetched twice. Returns null when Drive has
+// no thumbnail for the file (callers then show an icon instead of downloading the original).
+const thumbCache = new Map();
+export const getLeadFileThumbUrl = (fileId, size = 400) => {
+  if (!fileId) return Promise.resolve(null);
+  const k = fileId + "@" + size;
+  if (!thumbCache.has(k)) {
+    const p = (async () => {
+      const token = await getAccessToken();
+      const response = await fetch(storageUrl(), {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "thumb", file_id: fileId, size }),
+      });
+      if (!response.ok) return null;
+      return URL.createObjectURL(await response.blob());
+    })().catch(() => null);
+    thumbCache.set(k, p);
+    p.then((u) => { if (!u) thumbCache.delete(k); });
+  }
+  return thumbCache.get(k);
+};
+
+// Open a large preview (1600px) of an image in a new tab; other files open as before.
+export const previewLeadImage = async (fileId) => {
+  const win = window.open("about:blank", "_blank");
+  const url = await getLeadFileThumbUrl(fileId, 1600);
+  if (url) { if (win && !win.closed) win.location.href = url; else window.location.href = url; return; }
+  if (win && !win.closed) win.close();
+  await downloadLeadFile({ fileId, preview: true });
+};
+
 export const uploadLeadFile = async ({ file, leadId, category, onProgress } = {}) => {
   if (!file) throw new Error("No file selected");
   if (!leadId) throw new Error("Lead reference is missing");

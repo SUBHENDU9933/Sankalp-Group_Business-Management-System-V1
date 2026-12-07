@@ -6,7 +6,7 @@ import {
   FileImage, FileText, FileText as FileDocument, LayoutGrid, List, ChevronLeft, ChevronRight, Loader2,
 } from "lucide-react";
 import { formatDateTime } from "@/utils/format";
-import { fetchLeadFiles, uploadLeadFile, downloadLeadFile, deleteLeadFile, getLeadFileBlob } from "@/services/googleDriveService";
+import { fetchLeadFiles, uploadLeadFile, downloadLeadFile, deleteLeadFile, getLeadFileBlob, getLeadFileThumbUrl } from "@/services/googleDriveService";
 import { cn } from "@/lib/utils";
 
 // Files & documents of one lead, kept in Google Drive (SANKALP BMS / LEADS/<lead> or, once the lead
@@ -40,7 +40,8 @@ export default function LeadFilesPanel({
 
   useEffect(() => { onCountChange?.(leadFiles.length); }, [leadFiles.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Image thumbnails (unchanged behaviour: the image is fetched through the Drive function).
+  // Image thumbnails: Google Drive's own 400px thumbnail (~25 KB) instead of the full photo (3–9 MB).
+  // URLs are cached for the session in googleDriveService, so they are not revoked here.
   useEffect(() => {
     let cancelled = false;
     const imageFiles = leadFiles.filter((file) => String(file.file_type || "").startsWith("image/"));
@@ -48,23 +49,8 @@ export default function LeadFilesPanel({
       setLeadFileThumbs({});
       return () => { cancelled = true; };
     }
-    Promise.all(imageFiles.map(async (file) => {
-      try {
-        const blob = await getLeadFileBlob(file.id);
-        return [file.id, URL.createObjectURL(blob)];
-      } catch (_) {
-        return [file.id, null];
-      }
-    })).then((entries) => {
-      if (cancelled) {
-        entries.forEach(([, url]) => { if (url) URL.revokeObjectURL(url); });
-        return;
-      }
-      setLeadFileThumbs((prev) => {
-        Object.values(prev).forEach((url) => { if (url) URL.revokeObjectURL(url); });
-        return Object.fromEntries(entries.filter(([, url]) => url));
-      });
-    });
+    Promise.all(imageFiles.map(async (file) => [file.id, await getLeadFileThumbUrl(file.id, 400)]))
+      .then((entries) => { if (!cancelled) setLeadFileThumbs(Object.fromEntries(entries.filter(([, url]) => url))); });
     return () => { cancelled = true; };
   }, [leadFiles]);
 
@@ -157,9 +143,16 @@ export default function LeadFilesPanel({
     if (!previewFile) return undefined;
     const isImage = String(previewFile.file_type || "").startsWith("image/");
     const isPdf = String(previewFile.file_type || "").includes("pdf");
-    if (isImage && leadFileThumbs[previewFile.id]) { setPreviewUrl(leadFileThumbs[previewFile.id]); return undefined; }
     if (!isImage && !isPdf) return undefined;
     setPreviewLoading(true);
+    if (isImage) {
+      // Large preview (1600px, ~400 KB). The original photo is only fetched by Download.
+      if (leadFileThumbs[previewFile.id]) setPreviewUrl(leadFileThumbs[previewFile.id]);
+      getLeadFileThumbUrl(previewFile.id, 1600)
+        .then((url) => { if (!cancelled && url) setPreviewUrl(url); })
+        .finally(() => { if (!cancelled) setPreviewLoading(false); });
+      return () => { cancelled = true; };
+    }
     getLeadFileBlob(previewFile.id)
       .then((blob) => {
         if (cancelled) return;
@@ -376,7 +369,7 @@ export default function LeadFilesPanel({
           </div>
           <div className="relative flex-1 min-h-0 flex items-center justify-center px-14 pb-6" onClick={(e) => e.stopPropagation()}>
             {visibleFiles.length > 1 && <button type="button" onClick={() => step(-1)} className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center" aria-label="Previous"><ChevronLeft className="w-6 h-6" /></button>}
-            {previewLoading ? (
+            {previewLoading && !previewUrl ? (
               <div className="text-white/70 text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Loading preview…</div>
             ) : previewUrl && String(previewFile.file_type || "").startsWith("image/") ? (
               <img src={previewUrl} alt={previewFile.file_name} className="max-w-full max-h-full object-contain shadow-2xl" />

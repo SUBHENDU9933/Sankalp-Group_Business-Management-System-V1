@@ -44,6 +44,7 @@ const HrPayrollPage = lazy(() => import("@/pages/hr/HrPayrollPage"));
 const HrKhataPage = lazy(() => import("@/pages/hr/HrKhataPage"));
 const HrEmployeesPage = lazy(() => import("@/pages/hr/HrEmployeesPage"));
 const HrAccessLogPage = lazy(() => import("@/pages/hr/HrAccessLogPage"));
+const HrSettingsPage = lazy(() => import("@/pages/hr/HrSettingsPage"));
 const hrFallback = <div className="p-16 text-center text-slate-400">Loading…</div>;
 // Mobile app (/m) — loaded only when someone opens /m, so the desktop app is unaffected.
 const MobileApp = lazy(() => import("@/mobile/MobileApp"));
@@ -129,6 +130,7 @@ function App() {
               <Route path="khata" element={<HrKhataPage />} />
               <Route path="employees" element={<AdminOnly><HrEmployeesPage /></AdminOnly>} />
               <Route path="access-log" element={<AdminOnly><HrAccessLogPage /></AdminOnly>} />
+              <Route path="settings" element={<AdminOnly><HrSettingsPage /></AdminOnly>} />
             </Route>
           </Route>
         </Route>

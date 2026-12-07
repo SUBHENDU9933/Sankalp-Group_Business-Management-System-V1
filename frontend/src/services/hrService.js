@@ -115,3 +115,24 @@ export async function selfieUrl(row) {
   }
   return row.selfie_thumb_url || row.legacy_selfie_url || null;
 }
+
+// ---- admin: office settings, review, admin entries, switches -----------------------------
+export const officeSettingsHistory = async () =>
+  unwrap(await supabase.from("hr_office_settings").select("*").order("effective_from", { ascending: false }));
+export const saveOfficeSettings = async (f) =>
+  unwrap(await supabase.rpc("hr_admin_save_office_settings", {
+    p_effective_from: f.effectiveFrom, p_lat: f.lat === "" ? null : Number(f.lat), p_lng: f.lng === "" ? null : Number(f.lng), p_radius: Number(f.radius),
+    p_in: f.inTime, p_out: f.outTime, p_late: Number(f.late), p_half: Number(f.half), p_absent: Number(f.absent),
+    p_paid_leaves: Number(f.paidLeaves), p_reminder: Number(f.reminder), p_retention: Number(f.retention), p_map_url: f.mapUrl || null,
+  }));
+export const settingsAudit = async (table, limit = 50) =>
+  unwrap(await supabase.from("hr_settings_audit").select("*").eq("table_name", table).order("changed_at", { ascending: false }).limit(limit));
+export const getSwitch = async (key) => (unwrap(await supabase.from("hr_switches").select("enabled,updated_at").eq("key", key).maybeSingle()) || { enabled: false });
+export const setSwitch = async (key, enabled) =>
+  unwrap(await supabase.from("hr_switches").update({ enabled, updated_at: new Date().toISOString() }).eq("key", key).select().single());
+export const reviewQueue = async () =>
+  unwrap(await supabase.from("hr_attendance").select("id,employee_id,date,status,check_in_at,location_label,distance_m,notes,under_review,is_admin_entry,legacy_selfie_url,selfie_thumb_url,selfie_fallback_path").eq("under_review", true).order("date", { ascending: false }).limit(100));
+export const reviewAttendance = async (id, status, note) =>
+  unwrap(await supabase.rpc("hr_admin_review_attendance", { p_id: id, p_status: status || null, p_note: note || null }));
+export const markAttendance = async (employeeId, date, status, note) =>
+  unwrap(await supabase.rpc("hr_admin_mark_attendance", { p_employee_id: employeeId, p_date: date, p_status: status, p_note: note || null }));

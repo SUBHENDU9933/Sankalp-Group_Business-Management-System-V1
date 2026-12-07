@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { toast } from "sonner";
 import {
   Phone, MessageCircle, Pencil, MapPin, IndianRupee, Home, User, CalendarClock, StickyNote, History, PhoneCall,
@@ -34,6 +35,7 @@ const ACT_STYLE = {
   call: [PhoneCall, "bg-emerald-50 text-emerald-600"],
   status_change: [Layers, "bg-blue-50 text-[#0F5BD7]"],
   followup: [CalendarClock, "bg-orange-50 text-orange-500"],
+  legacy_visit: [MapPin, "bg-violet-50 text-violet-600"],
   note: [StickyNote, "bg-amber-50 text-amber-600"],
 };
 const actStyle = (t) => ACT_STYLE[t] || (String(t).startsWith("schedule") ? [CalendarDays, "bg-violet-50 text-violet-600"] : [History, "bg-slate-100 text-slate-500"]);
@@ -51,6 +53,7 @@ export default function MLeadDetail() {
   const { user, isAdmin } = useAuth();
   const { can } = usePermissions();
   const [lead, setLead] = useState(undefined);
+  const [planOpen, setPlanOpen] = useState(false);
   const [acts, setActs] = useState(null);
   const [files, setFiles] = useState(null);
   const [tab, setTab] = useState("details");
@@ -202,6 +205,8 @@ export default function MLeadDetail() {
             </div>
           </div>
           {lead.reminder_note && <div className="mt-2 text-[13px] rounded-xl bg-amber-50 text-amber-800 px-3 py-2">📝 {lead.reminder_note}</div>}
+          {!isLost && lead.status !== "converted" && <button onClick={() => setPlanOpen(true)} className="mt-3 w-full h-11 rounded-xl ring-1 ring-slate-200 text-[14px] font-semibold text-[#16213E] inline-flex items-center justify-center gap-2" data-testid="m-lead-plan-visit"><CalendarClock className="w-4 h-4" />Visit / Meeting</button>}
+          <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} mobileBase="/m" who={{ type: "lead", id: lead.id, name: lead.name, phone: lead.phone, address: [lead.area, lead.location].filter(Boolean).join(", ") }} />
         </Card>
 
         {/* Pool / lost / converted banners */}
@@ -251,7 +256,7 @@ export default function MLeadDetail() {
                     </div>
                     <Card className="flex-1 p-3 mb-3 min-w-0">
                       <div className="flex justify-between gap-2">
-                        <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{String(a.type).replace(/_/g, " ")}</div>
+                        <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{a.type === "legacy_visit" ? "Site visit (old HR app)" : String(a.type).replace(/_/g, " ")}</div>
                         <div className="text-[11px] text-slate-400 whitespace-nowrap">{timeAgo(a.created_at)}</div>
                       </div>
                       {a.content && <div className="text-[14px] text-slate-800 mt-1 whitespace-pre-line break-words">{a.content}</div>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import { PageHeader, PageBody } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -26,6 +27,7 @@ export default function CustomerDetailPage() {
   const [related, setRelated] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [custTab, setCustTab] = useState("overview");
   const [filesSeen, setFilesSeen] = useState(false);
@@ -61,10 +63,12 @@ export default function CustomerDetailPage() {
       <PageHeader subtitle="Customer" title={customer.name} actions={(
         <div className="flex items-center gap-2">
           <Button variant="outline" className="rounded-none" onClick={() => nav("/customers")}><ArrowLeft className="w-4 h-4 mr-1" />Customers</Button>
+          <Button variant="outline" className="rounded-none" onClick={() => setPlanOpen(true)} data-testid="customer-plan-visit"><CalendarDays className="w-4 h-4 mr-1" />Visit / Meeting</Button>
           {can("customers", "edit") && <Button variant="outline" className="rounded-none" onClick={() => setEditOpen(true)} data-testid="customer-edit"><Pencil className="w-4 h-4 mr-1" />{isAdmin ? "Edit / Team" : "Edit"}</Button>}
           {can("receipts", "create") && <Button className="rounded-none bg-orange-500 hover:bg-orange-600 text-white" onClick={() => nav(`/receipts?customer=${customer.id}`)}><ReceiptText className="w-4 h-4 mr-1" />New Receipt</Button>}
         </div>
       )} />
+      <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} who={{ type: "customer", id: customer.id, name: customer.name, phone: customer.phone, address: customer.address }} />
       <CustomerFormDialog open={editOpen} onOpenChange={setEditOpen} customer={customer} onSaved={() => setReloadKey((k) => k + 1)} />
       <PageBody>
         <div className="grid gap-3 md:grid-cols-[2fr_3fr]">

@@ -12,9 +12,16 @@ const json = (body: unknown, status = 200) =>
 const URGENT = new Set(["reminder_chime", "daily_report", "admin_broadcast"]);
 const mobileUrl = (link: string | null) => {
   if (!link) return "/m/alerts";
+  if (/^https?:\/\//i.test(link)) return link;
+  const v = link.match(/^\/(?:m\/visits\/|field-visits\?visit=)([0-9a-f-]{36})/i);
+  if (v) return `/m/visits/${v[1]}`;
   const m = link.match(/^\/leads\/?(?:\?.*lead(?:_id)?=([0-9a-f-]{36}))?/i);
   if (m) return m[1] ? `/m/leads/${m[1]}` : "/m/leads";
   if (link.startsWith("/schedule")) return "/m/schedule";
+  if (link.startsWith("/people/leave")) return "/m/leave";
+  if (link.startsWith("/people/attendance")) return "/hr/attendance";
+  if (link.startsWith("/people/payroll")) return "/hr/pay";
+  if (link.startsWith("/m/") || link.startsWith("/hr")) return link;
   return "/m/alerts";
 };
 

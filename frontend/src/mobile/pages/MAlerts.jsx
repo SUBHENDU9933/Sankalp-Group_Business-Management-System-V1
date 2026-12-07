@@ -37,7 +37,7 @@ export default function MAlerts() {
       refreshUnread();
     }
     const to = mobileLink(n.link);
-    if (to && n.type !== "reminder_chime" && n.type !== "daily_report") nav(to);
+    if (to && n.type !== "reminder_chime" && n.type !== "daily_report") { if (/^https?:/i.test(to)) window.open(to, "_blank", "noopener"); else nav(to); }
     else setOpen(open === n.id ? null : n.id);
   };
   const readAll = async () => {

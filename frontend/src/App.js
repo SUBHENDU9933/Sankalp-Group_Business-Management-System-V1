@@ -11,6 +11,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import DashboardPage from "@/pages/DashboardPage";
 import LeadsPage from "@/pages/LeadsPage";
 import SchedulePage from "@/pages/SchedulePage";
+import FieldVisitsPage from "@/pages/FieldVisitsPage";
 import LeadSegmentPage from "@/pages/LeadSegmentPage";
 import CustomersPage from "@/pages/CustomersPage";
 import CustomerDetailPage from "@/pages/CustomerDetailPage";
@@ -37,8 +38,23 @@ import AgreementTemplatesPage from "@/pages/AgreementTemplatesPage";
 import PublicSignAgreementPage from "@/pages/PublicSignAgreementPage";
 import AdminNotifyPage from "@/pages/AdminNotifyPage";
 const ReportsPage = lazy(() => import("@/pages/ReportsPage"));
+const HrShell = lazy(() => import("@/components/hr/HrShell"));
+const HrMyPage = lazy(() => import("@/pages/hr/HrMyPage"));
+const HrAttendancePage = lazy(() => import("@/pages/hr/HrAttendancePage"));
+const HrPayrollPage = lazy(() => import("@/pages/hr/HrPayrollPage"));
+const HrKhataPage = lazy(() => import("@/pages/hr/HrKhataPage"));
+const HrRecruitmentPage = lazy(() => import("@/pages/hr/HrRecruitmentPage"));
+const CareersPage = lazy(() => import("@/pages/CareersPage"));
+const HrLeavePage = lazy(() => import("@/pages/hr/HrLeavePage"));
+const HrPayslipPage = lazy(() => import("@/pages/hr/HrPayslipPage"));
+const HrEmployeesPage = lazy(() => import("@/pages/hr/HrEmployeesPage"));
+const HrAccessLogPage = lazy(() => import("@/pages/hr/HrAccessLogPage"));
+const HrSettingsPage = lazy(() => import("@/pages/hr/HrSettingsPage"));
+const hrFallback = <div className="p-16 text-center text-slate-400">Loading…</div>;
 // Mobile app (/m) — loaded only when someone opens /m, so the desktop app is unaffected.
 const MobileApp = lazy(() => import("@/mobile/MobileApp"));
+// Employee phone app (/hr) — check-in, attendance, pay. Loaded only when /hr is opened.
+const HrApp = lazy(() => import("@/hrapp/HrApp"));
 
 const ProtectedRoute = () => {
   const { session, loading } = useAuth();
@@ -79,6 +95,9 @@ function App() {
         <Route path="/approve/:token" element={<PublicApprovePage />} />
         <Route path="/approve-app/:token" element={<PublicApprovePage />} />
         <Route path="/sign/:token" element={<PublicSignAgreementPage />} />
+        <Route path="/careers" element={<Suspense fallback={<div className="min-h-screen bg-[#F6F4F0]" />}><CareersPage /></Suspense>} />
+        <Route path="/careers/:code" element={<Suspense fallback={<div className="min-h-screen bg-[#F6F4F0]" />}><CareersPage /></Suspense>} />
+        <Route path="/hr/*" element={<Suspense fallback={<div className="min-h-screen bg-[#16213E]" />}><HrApp /></Suspense>} />
         <Route path="/m/*" element={<Suspense fallback={<div className="min-h-screen bg-[#F3F6FB]" />}><MobileApp /></Suspense>} />
         <Route element={<PublicOnly />}><Route path="/login" element={<LoginPage />} /></Route>
         <Route element={<ProtectedRoute />}>
@@ -93,7 +112,7 @@ function App() {
               <Route path="/leads/lost" element={<LeadSegmentPage segment="lost" />} />
               <Route path="/leads/legacy" element={<LeadsPage />} />
             </Route>
-            <Route element={<PermissionRoute resource="schedule" />}><Route path="/schedule" element={<SchedulePage />} /></Route>
+            <Route element={<PermissionRoute resource="schedule" />}><Route path="/schedule" element={<SchedulePage />} /><Route path="/field-visits" element={<FieldVisitsPage />} /></Route>
             <Route element={<PermissionRoute resource="customers" />}><Route path="/customers" element={<CustomersPage />} /><Route path="/customers/:id" element={<CustomerDetailPage />} /></Route>
             <Route element={<PermissionRoute resource="estimates" />}><Route path="/estimates" element={<EstimatesPage />} /><Route path="/estimate-v2" element={<Navigate to="/estimator-v2.html" replace />} /></Route>
             <Route element={<PermissionRoute resource="receipts" />}><Route path="/receipts" element={<ReceiptsPage />} /></Route>
@@ -111,6 +130,18 @@ function App() {
             <Route path="/admin/calendar-settings" element={<AdminOnly><AdminCalendarSettingsPage /></AdminOnly>} />
             <Route path="/reports" element={<PermissionRoute resource="reports"><Suspense fallback={<div className="p-16 text-center text-slate-400">Loading Reports…</div>}><ReportsPage /></Suspense></PermissionRoute>} />
             <Route path="/trash" element={<AdminOnly><TrashPage /></AdminOnly>} />
+            <Route path="/people" element={<Suspense fallback={hrFallback}><HrShell /></Suspense>}>
+              <Route index element={<HrMyPage />} />
+              <Route path="attendance" element={<HrAttendancePage />} />
+              <Route path="payroll" element={<HrPayrollPage />} />
+              <Route path="khata" element={<HrKhataPage />} />
+              <Route path="leave" element={<HrLeavePage />} />
+              <Route path="payslip/:id" element={<HrPayslipPage />} />
+              <Route path="employees" element={<AdminOnly><HrEmployeesPage /></AdminOnly>} />
+              <Route path="recruitment" element={<AdminOnly><HrRecruitmentPage /></AdminOnly>} />
+              <Route path="access-log" element={<AdminOnly><HrAccessLogPage /></AdminOnly>} />
+              <Route path="settings" element={<AdminOnly><HrSettingsPage /></AdminOnly>} />
+            </Route>
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

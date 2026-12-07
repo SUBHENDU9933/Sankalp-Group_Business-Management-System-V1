@@ -1,6 +1,13 @@
 {
+  "installCommand": "npm install --no-audit --no-fund",
   "rewrites": [
-    { "source": "/approve/:token", "destination": "/api/approve/:token" },
-    { "source": "/approve-app/:token", "destination": "/index.html" }
+    {
+      "source": "/approve/:token",
+      "destination": "/api/approve/:token"
+    },
+    {
+      "source": "/approve-app/:token",
+      "destination": "/index.html"
+    }
   ]
 }

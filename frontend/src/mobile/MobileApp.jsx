@@ -18,6 +18,8 @@ import { MProjects, MProjectDetail } from "@/mobile/pages/MProjects";
 import { MReceipts, MReceiptForm } from "@/mobile/pages/MReceipts";
 import MEstimates from "@/mobile/pages/MEstimates";
 import MApprovals from "@/mobile/pages/MApprovals";
+import { MFieldVisits, MVisit } from "@/mobile/pages/MFieldVisits";
+import MLeaveApprovals from "@/mobile/pages/MLeaveApprovals";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Spinner, ScreenErrorBoundary } from "@/mobile/ui";
 import "@/mobile/mobile.css";
@@ -173,6 +175,9 @@ export default function MobileApp() {
         <Route path="estimates" element={<Can resource="estimates"><MEstimates /></Can>} />
         <Route path="approvals" element={<Can resource="digital_approvals"><MApprovals /></Can>} />
         <Route path="daily-activity" element={<MDailyActivity />} />
+        <Route path="visits" element={<MFieldVisits />} />
+        <Route path="leave" element={<MLeaveApprovals />} />
+        <Route path="visits/:id" element={<MVisit />} />
       </Route>
       <Route path="*" element={<Navigate to="/m/" replace />} />
     </Routes>

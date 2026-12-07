@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
+  CalendarOff,
   Activity, Download, LogOut, ChevronRight, Mail, Phone, ShieldCheck, Smartphone,
   UserCheck, Hammer, ReceiptText, Calculator, FileCheck2, BellRing,
 } from "lucide-react";
@@ -126,7 +127,8 @@ export default function MMore() {
       )}
 
       <Group title={isAdmin ? "Admin" : "My work"}>
-        <Item icon={Activity} color="#7c3aed" bg="#f5f3ff" label={isAdmin ? "Daily Activity" : "My Daily Activity"} sub={isAdmin ? "What each team member did" : "Your calls, follow-ups and notes"} onClick={() => nav("/m/daily-activity")} last />
+        <Item icon={Activity} color="#7c3aed" bg="#f5f3ff" label={isAdmin ? "Daily Activity" : "My Daily Activity"} sub={isAdmin ? "What each team member did" : "Your calls, follow-ups and notes"} onClick={() => nav("/m/daily-activity")} last={!(isAdmin || role === "rm")} />
+        {(isAdmin || role === "rm") && <Item icon={CalendarOff} color="#0F5BD7" bg="#eff6ff" label="Leave requests" sub="Approve or decline team leave" onClick={() => nav("/m/leave")} last />}
       </Group>
 
       <Group title="This phone">

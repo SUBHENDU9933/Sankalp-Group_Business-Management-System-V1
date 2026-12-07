@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { desktopLink, isExternal } from "@/lib/notifLinks";
 import { Bell, Check, CheckCheck, Siren } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,7 +80,7 @@ export default function NotificationBell() {
       try { await markRead(n.id); } catch {}
     }
     setOpen(false);
-    if (n.link) nav(n.link);
+    if (n.link) { if (isExternal(n.link)) window.open(n.link, "_blank", "noopener"); else nav(desktopLink(n.link)); }
     refresh();
   };
 

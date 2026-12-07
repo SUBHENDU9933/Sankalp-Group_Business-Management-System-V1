@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { phoneLink } from "@/lib/notifLinks";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Home, Users, CalendarDays, Bell, LayoutGrid, Plus, Siren, Menu } from "lucide-react";
 import SideMenu from "@/mobile/SideMenu";
@@ -15,13 +16,7 @@ const AlertsCtx = createContext({ unread: 0, refreshUnread: () => {} });
 export const useMobileAlerts = () => useContext(AlertsCtx);
 
 // Notification links point at desktop pages; map the ones the phone app has.
-export const mobileLink = (link) => {
-  if (!link) return null;
-  const m = String(link).match(/^\/leads\/?(?:\?.*lead(?:_id)?=([0-9a-f-]{36}))?/i);
-  if (m) return m[1] ? `/m/leads/${m[1]}` : "/m/leads";
-  if (String(link).startsWith("/schedule")) return "/m/schedule";
-  return null;
-};
+export const mobileLink = (link) => phoneLink(link);
 
 const SNOOZE_MS = 30 * 60 * 1000;
 const SIREN_TYPES = ["reminder_chime", "daily_report", "admin_broadcast"];
@@ -66,7 +61,7 @@ export function MobileAlertsHost({ children }) {
     setAlert(null);
     if (n && !n.read) { try { await markRead(n.id); } catch (_) {} refreshUnread(); }
     const to = mobileLink(n?.link);
-    if (to) nav(to);
+    if (to) { if (/^https?:/i.test(to)) window.open(to, "_blank", "noopener"); else nav(to); }
   };
   const snooze = () => {
     const n = alert;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PlanVisitDialog from "@/components/visits/PlanVisitDialog";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from "@/components/ui/sheet";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onConvert, profiles = [], onAssigneesChanged, onCallOutcome, onLeadUpdated }) {
   const { user } = useAuth();
   const [tab, setTab] = useState("overview");
+  const [planOpen, setPlanOpen] = useState(false);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
@@ -310,7 +312,8 @@ export default function LeadDetailsSheet({ open, onOpenChange, lead, onEdit, onC
                 </div>
               )}
             </div>
-            <Button onClick={openSchedule} variant="outline" className="rounded-none border-violet-300 text-violet-700 hover:bg-violet-50 h-9 text-xs tracking-widest uppercase font-semibold"><CalendarDays className="w-3.5 h-3.5 mr-1.5" />Meeting</Button>
+            <Button onClick={() => setPlanOpen(true)} variant="outline" className="rounded-none border-violet-300 text-violet-700 hover:bg-violet-50 h-9 text-xs tracking-widest uppercase font-semibold" data-testid="lead-plan-visit"><CalendarDays className="w-3.5 h-3.5 mr-1.5" />Visit / Meeting</Button>
+            <PlanVisitDialog open={planOpen} onOpenChange={setPlanOpen} who={{ type: "lead", id: lead.id, name: lead.name, phone: lead.phone, address: [lead.area, lead.location].filter(Boolean).join(", ") }} />
             <a href={`tel:${phoneClean}`} className="inline-flex items-center gap-1.5 px-3 h-9 bg-stone-900 hover:bg-stone-800 text-white text-xs tracking-widest uppercase font-semibold" data-testid="details-call"><Phone className="w-3.5 h-3.5" /> Call</a>
             <a href={`https://wa.me/${phoneClean}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 h-9 bg-emerald-600 hover:bg-emerald-700 text-white text-xs tracking-widest uppercase font-semibold" data-testid="details-whatsapp"><MessageCircle className="w-3.5 h-3.5" /> WhatsApp</a>
             <Button onClick={() => onEdit(lead)} disabled={lead.is_locked} variant="outline" className="rounded-none border-stone-300 h-9 text-xs tracking-widest uppercase font-semibold" data-testid="details-edit"><Pencil className="w-3.5 h-3.5 mr-1.5" />Edit</Button>
@@ -479,8 +482,8 @@ function Field({ label, value, icon, mono, full }) {
 
 function ActivityRow({ a }) {
   const meta = a.meta || {};
-  const labels = { call: "Call Logged", note: "Note Added", status_change: "Lead Status Changed", followup: "Follow-up", schedule_created: "Meeting Scheduled", schedule_rescheduled: "Meeting Rescheduled", schedule_status_changed: "Meeting Status Changed", schedule_feedback_updated: "Meeting Feedback Updated", schedule_followup_updated: "Meeting Follow-up Updated", schedule_updated: "Meeting Updated", schedule_file_added: "Meeting File Added" };
-  const Icon = a.type === "call" ? Phone : a.type === "status_change" ? History : a.type === "followup" ? CalendarClock : a.type === "schedule_created" ? CalendarDays : a.type === "schedule_rescheduled" ? RefreshCw : a.type === "schedule_status_changed" ? CheckCircle2 : a.type === "schedule_feedback_updated" ? MessageSquareText : a.type === "schedule_followup_updated" ? CalendarClock : a.type === "schedule_file_added" ? Paperclip : a.type === "schedule_updated" ? RefreshCw : NotebookPen;
+  const labels = { call: "Call Logged", note: "Note Added", status_change: "Lead Status Changed", followup: "Follow-up", schedule_created: "Meeting Scheduled", schedule_rescheduled: "Meeting Rescheduled", schedule_status_changed: "Meeting Status Changed", schedule_feedback_updated: "Meeting Feedback Updated", schedule_followup_updated: "Meeting Follow-up Updated", schedule_updated: "Meeting Updated", schedule_file_added: "Meeting File Added", legacy_visit: "Site Visit (old HR app)" };
+  const Icon = a.type === "call" ? Phone : a.type === "status_change" ? History : a.type === "followup" ? CalendarClock : a.type === "schedule_created" ? CalendarDays : a.type === "schedule_rescheduled" ? RefreshCw : a.type === "schedule_status_changed" ? CheckCircle2 : a.type === "schedule_feedback_updated" ? MessageSquareText : a.type === "schedule_followup_updated" ? CalendarClock : a.type === "schedule_file_added" ? Paperclip : a.type === "schedule_updated" ? RefreshCw : a.type === "legacy_visit" ? CalendarDays : NotebookPen;
   const tone = a.type === "call" ? "text-emerald-700 bg-emerald-50" : a.type === "status_change" ? "text-blue-700 bg-blue-50" : a.type === "followup" ? "text-orange-700 bg-orange-50" : a.type === "schedule_created" ? "text-blue-700 bg-blue-50" : a.type === "schedule_rescheduled" ? "text-orange-700 bg-orange-50" : a.type === "schedule_status_changed" ? "text-emerald-700 bg-emerald-50" : a.type === "schedule_feedback_updated" ? "text-violet-700 bg-violet-50" : a.type === "schedule_followup_updated" ? "text-amber-700 bg-amber-50" : a.type === "schedule_file_added" ? "text-sky-700 bg-sky-50" : "text-stone-700 bg-stone-50";
   const actor = a.creator?.full_name || a.creator?.email;
   return (
@@ -496,6 +499,7 @@ function ActivityRow({ a }) {
         ) : (
           <div className="text-sm text-stone-900 mt-1 whitespace-pre-wrap">{a.content}</div>
         ))}
+        {a.type === "legacy_visit" && Array.isArray(meta.site_photos) && meta.site_photos.length > 0 && <div className="flex flex-wrap gap-1.5 mt-2">{meta.site_photos.slice(0, 6).map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="block h-14 w-14 overflow-hidden border border-stone-200"><img src={u} alt="Site photo" loading="lazy" className="h-full w-full object-cover" /></a>)}{meta.site_photos.length > 6 && <span className="text-xs text-stone-500 self-center">+{meta.site_photos.length - 6}</span>}</div>}
         {a.type.startsWith("schedule_") && meta.meeting_type && <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-stone-500"><span>{String(meta.meeting_type).replace(/_/g, " ")}</span>{meta.mode && <span>· {meta.mode}</span>}{meta.status && <span>· {String(meta.status).replace(/_/g, " ")}</span>}</div>}
         {actor && <div className="text-xs text-stone-500 mt-1 inline-flex items-center gap-1"><UserRound className="w-3 h-3" />{actor}</div>}
       </div>

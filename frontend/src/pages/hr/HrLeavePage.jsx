@@ -52,7 +52,7 @@ export function ApplyLeaveForm({ onDone, compact }) {
   );
 }
 
-function DecideRow({ r, name, onDone }) {
+export function DecideRow({ r, name, onDone }) {
   const [mode, setMode] = useState(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
